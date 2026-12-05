@@ -1,0 +1,141 @@
+import { makeDom } from './fake-dom.mjs';
+import { FakeGeolocation } from './fake-geolocation.mjs';
+import { makeMockCamera } from './mock-camera.mjs';
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function assertEq(actual, expected, msg) {
+  if (actual !== expected) throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+function assertDeepEq(a, b, msg) {
+  const sa = JSON.stringify(a), sb = JSON.stringify(b);
+  if (sa !== sb) throw new Error(`${msg}: expected ${sb}, got ${sa}`);
+}
+
+function setup(testIndex) {
+  const dom = makeDom();
+  const geo = new FakeGeolocation();
+  const cam = makeMockCamera();
+  Object.defineProperty(globalThis, 'document', { value: dom, configurable: true, writable: true });
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: {
+    bluetooth: {
+      getDevices: () => Promise.resolve([cam.device]),
+      requestDevice: () => Promise.resolve(cam.device),
+    },
+    geolocation: geo,
+  } });
+  return { dom, geo, cam };
+}
+
+async function freshApp(testIndex) {
+  await import('../app.js?t=' + testIndex + '_' + Math.random());
+}
+
+async function connect(cam, dom, geo) {
+  dom.elements.get('connect').click();
+  await sleep(50);
+}
+
+export async function main() {
+  const tests = [
+    ['T1 shutter sequence', async () => {
+      const { dom, cam } = setup(1);
+      await freshApp(1);
+      await connect(cam, dom, null);
+      await sleep(20);
+      dom.elements.get('shutter').click();
+      await sleep(1500);
+      assertDeepEq(cam.ff01.writeCalls, [[1,7],[1,9],[1,8],[1,6]], 'shutter frames');
+    }],
+    ['T2 FF02 decode A0', async () => {
+      const { dom, cam } = setup(2);
+      await freshApp(2);
+      await connect(cam, dom, null);
+      cam.ff02.dispatchChange(new Uint8Array([0,0xa0,0x20]));
+      await sleep(10);
+      assertEq(dom.elements.get('shutter-state').textContent, 'Fired', 'shutter-state');
+      if (!dom.elements.get('log').textContent.includes('Shutter fired')) throw new Error('log missing Shutter fired');
+    }],
+    ['T3 FF02 decode 3F', async () => {
+      const { dom, cam } = setup(3);
+      await freshApp(3);
+      await connect(cam, dom, null);
+      cam.ff02.dispatchChange(new Uint8Array([0,0x3f,0x20]));
+      await sleep(10);
+      assertEq(dom.elements.get('focus-state').textContent, 'Acquired', 'focus-state');
+    }],
+    ['T4 FF02 decode D5', async () => {
+      const { dom, cam } = setup(4);
+      await freshApp(4);
+      await connect(cam, dom, null);
+      cam.ff02.dispatchChange(new Uint8Array([0,0xd5,0x20]));
+      await sleep(10);
+      assertEq(dom.elements.get('rec-state').textContent, 'Recording', 'rec-state');
+    }],
+    ['T5 record toggle', async () => {
+      const { dom, cam } = setup(5);
+      await freshApp(5);
+      await connect(cam, dom, null);
+      dom.elements.get('record-btn').click();
+      await sleep(10);
+      assertDeepEq(cam.ff01.writeCalls.at(-1), [1,15], 'record start');
+      dom.elements.get('record-btn').click();
+      await sleep(10);
+      assertDeepEq(cam.ff01.writeCalls.at(-1), [1,14], 'record stop');
+    }],
+    ['T6 connect via getDevices', async () => {
+      const { dom, geo, cam } = setup(6);
+      await freshApp(6);
+      await connect(cam, dom, geo);
+      await sleep(50);
+      assertEq(dom.elements.get('conn-status').textContent, 'Connected', 'conn-status');
+      if (!dom.elements.get('conn-status').classList.contains('live')) throw new Error('expected live class');
+      if (dom.elements.get('shutter').disabled) throw new Error('shutter disabled');
+      assertEq(cam.dd11.writeCalls.length >= 1, true, 'dd11 push');
+    }],
+    ['T7 location watch re-push', async () => {
+      const { dom, geo, cam } = setup(7);
+      await freshApp(7);
+      await connect(cam, dom, geo);
+      await sleep(50);
+      const before = cam.dd11.writeCalls.length;
+      geo.emitPosition(34.0522, -118.2437);
+      await sleep(20);
+      assertEq(dom.elements.get('lat').value, '34.052200', 'lat');
+      assertEq(dom.elements.get('lon').value, '-118.243700', 'lon');
+      assertEq(cam.dd11.writeCalls.length > before, true, 'dd11 write count increased');
+      const p = cam.dd11.writeCalls.at(-1);
+      const dv = new DataView(new Uint8Array(p).buffer);
+      assertEq(dv.getInt32(11, true), Math.round(34.0522 * 1e7), 'lat bytes');
+      assertEq(dv.getInt32(15, true), Math.round(-118.2437 * 1e7), 'lon bytes');
+    }],
+    ['T8 disconnect clears watch', async () => {
+      const { dom, geo, cam } = setup(8);
+      await freshApp(8);
+      await connect(cam, dom, geo);
+      await sleep(50);
+      const watchId = [...geo.watchers.keys()][0];
+      cam.device.emitDisconnected();
+      assertEq(geo.cleared.includes(watchId), true, 'watch cleared');
+      assertEq(dom.elements.get('conn-status').textContent, 'Disconnected', 'conn-status');
+      if (dom.elements.get('conn-status').classList.contains('live')) throw new Error('live class still set');
+    }],
+  ];
+
+  let passed = 0;
+  for (const [name, fn] of tests) {
+    try {
+      await fn();
+      console.log('PASS', name);
+      passed++;
+    } catch (err) {
+      console.log('FAIL', name, '-', err.message);
+      throw err;
+    }
+  }
+  return { passed, total: tests.length };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().then(r => { console.log(`PASS ${r.passed}/${r.total}`); }).catch(e => { console.error('FAIL', e.message); process.exit(1); });
+}
