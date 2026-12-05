@@ -32,6 +32,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 #log { background: var(--color-paper); border: var(--rule-bar) solid var(--color-ink); padding: var(--space-sm); max-height: 16rem; overflow-y: auto; white-space: pre-wrap; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: var(--text-xs); min-height: 8rem; }
 label { display: grid; gap: var(--space-2xs); color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; }
 input { min-height: 36px; padding: 0 var(--space-sm); font-size: 16px; background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-hair) solid var(--color-ink-2); border-radius: 0; width: 100%; }
+.loc-line { font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-ink); font-size: var(--text-sm); }
 .actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
 .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-xs); }
 .status-row { display: flex; justify-content: space-between; font-size: var(--text-sm); }
@@ -83,11 +84,14 @@ summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm);
   </section>
   <section>
     <h2>Location</h2>
-    <p class="help">Filled from your browser location and pushed to the camera automatically on connect.</p>
-    <label>Latitude <input id="lat" type="number" step="any" readonly></label>
-    <label>Longitude <input id="lon" type="number" step="any" readonly></label>
+    <p class="help">Filled from your browser location and pushed to the camera automatically on connect. Values shown in Settings.</p>
     <p id="loc-status"></p>
     <p id="loc-state"></p>
+  </section>
+  <section>
+    <h2>Settings</h2>
+    <p class="loc-line" id="lat">—</p>
+    <p class="loc-line" id="lon">—</p>
   </section>
 </main>
 <script type="module" src="app.js"></script>

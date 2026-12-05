@@ -114,7 +114,7 @@ async function connectDevice(dev) {
     locStateEl.textContent = 'Location state: ' + bufHex(locState.buffer);
     setConnected(true);
     startLocationWatch();
-    if (latInput.value && lonInput.value) {
+    if (latInput.textContent && lonInput.textContent) {
       await pushLocationToCamera();
     } else {
       requestLocation().then((pos) => { if (pos) pushLocationToCamera(); });
@@ -176,7 +176,7 @@ focusBtn.addEventListener('pointerleave', focusRelease);
 let isRecording = false;
 recordBtn.addEventListener('click', async () => {
   try {
-    await writeCmd(isRecording ? [0x01,0x0e] : [0x01,0x0f]);
+    await writeCmd([0x01,0x0f]);
   } catch (err) {
     log('Record error: ' + err.message);
   }
@@ -209,8 +209,8 @@ custom2Btn.addEventListener('click', async () => {
 });
 
 async function pushLocationToCamera() {
-  const lat = parseFloat(latInput.value);
-  const lon = parseFloat(lonInput.value);
+  const lat = parseFloat(latInput.textContent);
+  const lon = parseFloat(lonInput.textContent);
   if (isNaN(lat) || isNaN(lon)) return;
   try {
     await sendLocation(server, lat, lon);
@@ -228,9 +228,9 @@ function startLocationWatch() {
   locWatchId = navigator.geolocation.watchPosition((pos) => {
     const lat = pos.coords.latitude.toFixed(6);
     const lon = pos.coords.longitude.toFixed(6);
-    if (lat !== latInput.value || lon !== lonInput.value) {
-      latInput.value = lat;
-      lonInput.value = lon;
+    if (lat !== latInput.textContent || lon !== lonInput.textContent) {
+      latInput.textContent = lat;
+      lonInput.textContent = lon;
       if (device) pushLocationToCamera();
     }
   }, (err) => {
@@ -243,9 +243,9 @@ function requestLocation() {
     if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        latInput.value = pos.coords.latitude.toFixed(6);
-        lonInput.value = pos.coords.longitude.toFixed(6);
-        resolve({ lat: latInput.value, lon: lonInput.value });
+        latInput.textContent = pos.coords.latitude.toFixed(6);
+        lonInput.textContent = pos.coords.longitude.toFixed(6);
+        resolve({ lat: latInput.textContent, lon: lonInput.textContent });
       },
       (err) => {
         locStatus.textContent = err.message;

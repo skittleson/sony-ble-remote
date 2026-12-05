@@ -10,11 +10,9 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
 - **Camera control** — focus hold (press-and-hold), record start/stop, AF-ON, zoom
   tele/wide, focus in/out, and two custom-key buttons, all over `FF01`; the camera's
   `FF02` replies drive a live status board (focus / shutter / recording).
-- **Live status** — decodes the camera's `FF02` notify frames (`02 3F 40` = ready,
-  `02 A0 20` = shutter fired) and `DD01` location-transfer frames.
-- **Set GPS location** — fills lat/lon from the browser's own location (asks for
-  permission), or type them manually, then writes a 91-byte location+time payload
-  to `DD11` (lat/lon × 10⁷ int32 LE, UTC date/time), so photos get embedded coordinates.
+- **Location** — lat/lon shown as plain text in **Settings**, filled from the
+  browser's own location and written as a 91-byte location+time payload to `DD11`
+  (lat/lon × 10⁷ int32 LE, UTC date/time) so photos get embedded coordinates.
 
 ## Requirements
 
@@ -38,11 +36,15 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
    focuses while held. Expand **More controls** for zoom tele/wide, focus in/out,
    and the two custom keys. The **Camera status** board shows the camera's live
    focus/shutter/recording state; the status log shows every reply.
+   Note: **Record** is a toggle on this camera — the button sends the same
+   `01 0f` command each time (record `01 0f` again stops); the camera's `02 D5`
+   notify is the only source of truth for the button label.
 5. **Location**: the page fills lat/lon from the browser's GPS/Wi-Fi position
    (it asks for permission once) and pushes it to the camera automatically on
-   connect, then keeps it updated while connected. If the camera rejects the
-   write with GATT error `0x91`, location transfer is disabled on the camera —
-   enable "Location Information Linkage" on the camera or in the pairing app.
+   connect, then keeps it updated while connected. The values are shown as plain
+   text in the **Settings** section. If the camera rejects the write with GATT
+   error `0x91`, location transfer is disabled on the camera — enable "Location
+   Information Linkage" on the camera or in the pairing app.
 
 ## How it was reverse-engineered
 

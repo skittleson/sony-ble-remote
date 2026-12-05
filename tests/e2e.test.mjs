@@ -85,7 +85,7 @@ export async function main() {
       assertEq(dom.elements.get('record-btn').textContent, 'Stop recording', 'button label after start');
       dom.elements.get('record-btn').click();
       await sleep(20);
-      assertDeepEq(cam.ff01.writeCalls.at(-1), [1,14], 'record stop');
+      assertDeepEq(cam.ff01.writeCalls.at(-1), [1,15], 'record stop (toggle)');
       cam.ff02.dispatchChange(new Uint8Array([0,0xd5,0x00]));
       await sleep(10);
       assertEq(dom.elements.get('record-btn').textContent, 'Record', 'button label after stop');
@@ -108,8 +108,8 @@ export async function main() {
       const before = cam.dd11.writeCalls.length;
       geo.emitPosition(34.0522, -118.2437);
       await sleep(20);
-      assertEq(dom.elements.get('lat').value, '34.052200', 'lat');
-      assertEq(dom.elements.get('lon').value, '-118.243700', 'lon');
+      assertEq(dom.elements.get('lat').textContent, '34.052200', 'lat');
+      assertEq(dom.elements.get('lon').textContent, '-118.243700', 'lon');
       assertEq(cam.dd11.writeCalls.length > before, true, 'dd11 write count increased');
       const p = cam.dd11.writeCalls.at(-1);
       const dv = new DataView(new Uint8Array(p).buffer);
