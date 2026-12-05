@@ -14,6 +14,7 @@ const setLocBtn = document.getElementById('set-loc');
 const checkLocBtn = document.getElementById('check-loc');
 const locStatus = document.getElementById('loc-status');
 const locStateEl = document.getElementById('loc-state');
+const getLocBtn = document.getElementById('get-loc');
 
 let device = null;
 let server = null;
@@ -141,3 +142,19 @@ checkLocBtn.addEventListener('click', async () => {
     locStatus.textContent = err.message;
   }
 });
+
+function requestLocation() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      latInput.value = pos.coords.latitude.toFixed(6);
+      lonInput.value = pos.coords.longitude.toFixed(6);
+    },
+    (err) => {
+      locStatus.textContent = err.message;
+    }
+  );
+}
+
+getLocBtn.addEventListener('click', requestLocation);
+requestLocation();

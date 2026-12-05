@@ -9,8 +9,9 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
   `8000FF00` service (`FF01` writes `01 07 → 01 09 → 01 08 → 01 06`).
 - **Live status** — decodes the camera's `FF02` notify frames (`02 3F 40` = ready,
   `02 A0 20` = shutter fired) and `DD01` location-transfer frames.
-- **Set GPS location** — writes a 91-byte location+time payload to `DD11`
-  (lat/lon × 10⁷ int32 LE, UTC date/time), so photos get embedded coordinates.
+- **Set GPS location** — fills lat/lon from the browser's own location (asks for
+  permission), or type them manually, then writes a 91-byte location+time payload
+  to `DD11` (lat/lon × 10⁷ int32 LE, UTC date/time), so photos get embedded coordinates.
 
 ## Requirements
 
@@ -27,9 +28,11 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
 2. Turn the camera on.
 3. Click **Connect** and pick the camera in the browser's device picker.
 4. **Shoot** takes a photo; the status log shows the camera's replies.
-5. **Location**: enter lat/lon and click **Set location**. If the camera rejects
-   the write with GATT error `0x91`, location transfer is disabled on the camera
-   — enable "Location Information Linkage" on the camera or in the pairing app.
+5. **Location**: click **Use my location** to fill the fields from the browser's
+   GPS/Wi-Fi position (the page asks for permission), or enter lat/lon manually,
+   then click **Set location**. If the camera rejects the write with GATT error
+   `0x91`, location transfer is disabled on the camera — enable "Location
+   Information Linkage" on the camera or in the pairing app.
 
 ## How it was reverse-engineered
 
