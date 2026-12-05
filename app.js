@@ -39,9 +39,9 @@ function setConnected(on) {
   connStatus.textContent = on ? 'Connected' : 'Disconnected';
 }
 
-connectBtn.addEventListener('click', async () => {
+async function connectDevice(dev) {
   try {
-    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC_REMOTE] }] });
+    device = dev;
     server = await device.gatt.connect();
     const svc = await server.getPrimaryService(SVC_REMOTE);
     charFF01 = await svc.getCharacteristic(CHAR_FF01);
@@ -82,7 +82,25 @@ connectBtn.addEventListener('click', async () => {
     log('Connect error: ' + err.message);
     setConnected(false);
   }
-});
+}
+
+async function doConnect() {
+  try {
+    const remembered = await navigator.bluetooth.getDevices();
+    if (remembered.length > 0) {
+      log('Reconnecting to remembered device: ' + (remembered[0].name || remembered[0].id));
+      await connectDevice(remembered[0]);
+      return;
+    }
+  } catch (e) {
+    log('getDevices failed: ' + e.message);
+  }
+  device = await navigator.bluetooth.requestDevice({
+    optionalServices: [SVC_REMOTE, SVC_LOCATION],
+  });
+  await connectDevice(device);
+}
+connectBtn.addEventListener('click', doConnect);
 
 shutterBtn.addEventListener('click', async () => {
   shutterBtn.disabled = true;
