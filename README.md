@@ -38,10 +38,10 @@ the camera itself is only reachable through Web Bluetooth.
    focuses while held. Expand **More controls** for zoom tele/wide, focus in/out,
    and the two custom keys. The **Camera status** board shows the camera's live
    focus/shutter/recording state; the status log shows every reply.
-   Note: **Record** is a hold button — pressing it sends `01 0f` (record
-   down) and releasing sends `01 0e` (record up), the same press/release
-   pair the physical movie button uses. The camera's `02 D5` notify is
-   the only source of truth for the button label.
+   Note: **Record** is a toggle — each click sends `01 0f`, which starts
+   recording if stopped and stops it if recording. `01 0e` is a no-op on
+   this firmware. The button disables on click and re-enables when the
+   camera's `02 D5` notify arrives (the only source of truth for state).
 5. **Location**: the page fills lat/lon from the browser's GPS/Wi-Fi position
    (it asks for permission once) and pushes it to the camera automatically on
    connect, then keeps it updated while connected. The values are shown as plain
