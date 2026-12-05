@@ -144,6 +144,20 @@ export async function main() {
       assertEq(dom.elements.get('connect').hidden, false, 'connect button back');
       assertEq(dom.elements.get('conn-pill').hidden, true, 'pill hidden');
     }],
+    ['T10 missing GATT service retries then fails cleanly', async () => {
+      const { dom, geo } = setup(10);
+      await freshApp(10);
+      const emptyServer = { getPrimaryService: () => null };
+      const badDev = { name: 'BadCam', id: 'bad-1', gatt: { connect: () => Promise.resolve(emptyServer) }, addEventListener: () => {} };
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: {
+        bluetooth: { getDevices: () => Promise.resolve([badDev]), requestDevice: () => Promise.resolve(badDev) },
+        geolocation: geo,
+      } });
+      dom.elements.get('connect').click();
+      await sleep(50);
+      if (!dom.elements.get('log').textContent.includes('Connect failed')) throw new Error('log missing Connect failed');
+      if (!dom.elements.get('log').textContent.includes('Retrying once')) throw new Error('log missing retry message');
+    }],
   ];
 
   let passed = 0;
