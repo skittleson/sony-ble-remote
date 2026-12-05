@@ -83,13 +83,9 @@ summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm);
   </section>
   <section>
     <h2>Location</h2>
-    <label>Latitude <input id="lat" type="number" step="any"></label>
-    <label>Longitude <input id="lon" type="number" step="any"></label>
-    <button id="get-loc" type="button">Use my location</button>
-    <div class="actions">
-      <button id="set-loc" type="button">Set location</button>
-      <button id="check-loc" type="button">Check location state</button>
-    </div>
+    <p class="help">Filled from your browser location and pushed to the camera automatically on connect.</p>
+    <label>Latitude <input id="lat" type="number" step="any" readonly></label>
+    <label>Longitude <input id="lon" type="number" step="any" readonly></label>
     <p id="loc-status"></p>
     <p id="loc-state"></p>
   </section>

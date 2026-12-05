@@ -10,11 +10,8 @@ const shutterBtn = document.getElementById('shutter');
 const logEl = document.getElementById('log');
 const latInput = document.getElementById('lat');
 const lonInput = document.getElementById('lon');
-const setLocBtn = document.getElementById('set-loc');
-const checkLocBtn = document.getElementById('check-loc');
 const locStatus = document.getElementById('loc-status');
 const locStateEl = document.getElementById('loc-state');
-const getLocBtn = document.getElementById('get-loc');
 const focusBtn = document.getElementById('focus-btn');
 const recordBtn = document.getElementById('record-btn');
 const afOnBtn = document.getElementById('af-on-btn');
@@ -34,6 +31,7 @@ let charFF01 = null;
 let charFF02 = null;
 let charDD01 = null;
 let charDD21 = null;
+let locWatchId = null;
 
 function log(msg) {
   const line = `${new Date().toISOString()}  ${msg}`;
@@ -86,6 +84,7 @@ async function connectDevice(dev) {
     device.addEventListener('gattserverdisconnected', () => {
       log('Disconnected');
       setConnected(false);
+      if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
     });
 
     await charFF02.startNotifications();
@@ -112,6 +111,7 @@ async function connectDevice(dev) {
     const locState = await charDD21.readValue();
     locStateEl.textContent = 'Location state: ' + bufHex(locState.buffer);
     setConnected(true);
+    startLocationWatch();
     if (latInput.value && lonInput.value) {
       await pushLocationToCamera();
     } else {
@@ -206,30 +206,6 @@ custom2Btn.addEventListener('click', async () => {
   try { await writeCmd([0x01,0x23]); } catch (err) { log('Custom error: ' + err.message); }
 });
 
-setLocBtn.addEventListener('click', async () => {
-  const lat = parseFloat(latInput.value);
-  const lon = parseFloat(lonInput.value);
-  if (isNaN(lat) || isNaN(lon)) { locStatus.textContent = 'Enter both lat and lon'; return; }
-  try {
-    await sendLocation(server, lat, lon);
-    const hex = await readLocationStatus(server);
-    locStatus.textContent = hex;
-    locStateEl.textContent = 'Location state: ' + hex;
-  } catch (err) {
-    locStatus.textContent = err.message;
-  }
-});
-
-checkLocBtn.addEventListener('click', async () => {
-  try {
-    const hex = await readLocationStatus(server);
-    locStatus.textContent = hex;
-    locStateEl.textContent = 'Location state: ' + hex;
-  } catch (err) {
-    locStatus.textContent = err.message;
-  }
-});
-
 async function pushLocationToCamera() {
   const lat = parseFloat(latInput.value);
   const lon = parseFloat(lonInput.value);
@@ -243,6 +219,21 @@ async function pushLocationToCamera() {
   } catch (err) {
     log('Location push error: ' + err.message);
   }
+}
+
+function startLocationWatch() {
+  if (!navigator.geolocation || locWatchId !== null) return;
+  locWatchId = navigator.geolocation.watchPosition((pos) => {
+    const lat = pos.coords.latitude.toFixed(6);
+    const lon = pos.coords.longitude.toFixed(6);
+    if (lat !== latInput.value || lon !== lonInput.value) {
+      latInput.value = lat;
+      lonInput.value = lon;
+      if (device) pushLocationToCamera();
+    }
+  }, (err) => {
+    locStatus.textContent = err.message;
+  }, { enableHighAccuracy: true, maximumAge: 30000 });
 }
 
 function requestLocation() {
@@ -262,5 +253,4 @@ function requestLocation() {
   });
 }
 
-getLocBtn.addEventListener('click', requestLocation);
 requestLocation();

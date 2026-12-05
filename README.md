@@ -35,11 +35,11 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
    focuses while held. Expand **More controls** for zoom tele/wide, focus in/out,
    and the two custom keys. The **Camera status** board shows the camera's live
    focus/shutter/recording state; the status log shows every reply.
-5. **Location**: click **Use my location** to fill the fields from the browser's
-   GPS/Wi-Fi position (the page asks for permission), or enter lat/lon manually,
-   then click **Set location**. If the camera rejects the write with GATT error
-   `0x91`, location transfer is disabled on the camera — enable "Location
-   Information Linkage" on the camera or in the pairing app.
+5. **Location**: the page fills lat/lon from the browser's GPS/Wi-Fi position
+   (it asks for permission once) and pushes it to the camera automatically on
+   connect, then keeps it updated while connected. If the camera rejects the
+   write with GATT error `0x91`, location transfer is disabled on the camera —
+   enable "Location Information Linkage" on the camera or in the pairing app.
 
 ## How it was reverse-engineered
 
