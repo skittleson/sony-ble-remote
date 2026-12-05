@@ -361,4 +361,28 @@ function setupReconnectButton() {
 
 autoReconnect();
 setupReconnectButton();
+
+let deferredInstallPrompt = null;
+const installBtn = document.getElementById('install-btn');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (installBtn) installBtn.hidden = false;
+});
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    installBtn.disabled = true;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (err) {}
+    deferredInstallPrompt = null;
+    installBtn.hidden = true;
+    installBtn.disabled = false;
+  });
+}
+window.addEventListener('appinstalled', () => {
+  if (installBtn) installBtn.hidden = true;
+  deferredInstallPrompt = null;
+});
+
 requestLocation();

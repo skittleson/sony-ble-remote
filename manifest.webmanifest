@@ -1,6 +1,6 @@
 {
-  "name": "Sony a6400 BLE Remote",
-  "short_name": "a6400 Remote",
+  "name": "SONY Alpha Remote",
+  "short_name": "Alpha Remote",
   "description": "Web Bluetooth remote for the Sony a6400: connect, fire the shutter, watch live status, set camera location.",
   "start_url": "./",
   "scope": "./",
