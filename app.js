@@ -35,6 +35,7 @@ let charDD21 = null;
 let locWatchId = null;
 let isRecording = false;
 let recordPending = null;
+let locationDisabled = false;
 
 function log(msg) {
   const line = `${new Date().toISOString().slice(11, 23)}  ${msg}`;
@@ -97,6 +98,7 @@ async function connectDevice(dev) {
       log('Disconnected');
       setConnected(false);
       isRecording = false;
+      locationDisabled = false;
       recordBtn.textContent = 'Record';
       if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
     });
@@ -117,9 +119,16 @@ async function connectDevice(dev) {
     charDD01.addEventListener('characteristicvaluechanged', (e) => {
       const d = new Uint8Array(e.target.value.buffer);
       const key = Array.from(d).join(',');
-      if (key === '3,1,2,0') log('Location transfer disabled');
-      else if (key === '3,1,3,1') log('Location transfer available');
-      else log('hex: ' + bufHex(d.buffer));
+      if (key === '3,1,2,0') {
+        locationDisabled = true;
+        locStatus.textContent = 'Location transfer is OFF on the camera. Enable it in the camera menu (Network / Setup → a Location / Location Information entry), then reconnect — the camera only reads this setting at connection time.';
+        log('Location transfer disabled on camera — GPS push paused');
+      } else if (key === '3,1,3,1') {
+        locationDisabled = false;
+        log('Location transfer available');
+      } else {
+        log('hex: ' + bufHex(d.buffer));
+      }
     });
 
     const locState = await charDD21.readValue();
@@ -226,6 +235,7 @@ custom2Btn.addEventListener('click', async () => {
 });
 
 async function pushLocationToCamera() {
+  if (locationDisabled) return;
   const lat = parseFloat(latInput.textContent);
   const lon = parseFloat(lonInput.textContent);
   if (isNaN(lat) || isNaN(lon)) return;
@@ -236,7 +246,13 @@ async function pushLocationToCamera() {
     locStateEl.textContent = 'Location state: ' + hex;
     log('Location pushed: ' + lat + ', ' + lon);
   } catch (err) {
-    log('Location push error: ' + err.message);
+    if (/0x9[01]|0x90|0x91/i.test(String(err.message))) {
+      locationDisabled = true;
+      locStatus.textContent = 'Location transfer is OFF on the camera. Enable it in the camera menu (Network / Setup → a Location / Location Information entry), then reconnect — the camera only reads this setting at connection time.';
+      log('Location push rejected: camera location setting is off — GPS push paused');
+    } else {
+      log('Location push error: ' + err.message);
+    }
   }
 }
 

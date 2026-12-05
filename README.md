@@ -44,10 +44,15 @@ the camera itself is only reachable through Web Bluetooth.
    camera's `02 D5` notify arrives (the only source of truth for state).
 5. **Location**: the page fills lat/lon from the browser's GPS/Wi-Fi position
    (it asks for permission once) and pushes it to the camera automatically on
-   connect, then keeps it updated while connected. The values are shown as plain
-   text in the **Settings** section. If the camera rejects the write with GATT
-   error `0x91`, location transfer is disabled on the camera — enable "Location
-   Information Linkage" on the camera or in the pairing app.
+   connect, then keeps it updated while connected. The values are shown in the
+   collapsed **Info** section. Location transfer is a **camera-side menu toggle**
+   — there is no programmatic BLE enable on this a6400 (the `DD30`/`DD31`
+   characteristics newer bodies use are absent). If the camera rejects the write
+   with GATT error `0x90`/`0x91`, or `DD01` reports `03 01 02 00`, the setting is
+   off: enable the Location / Location Information entry in the camera menu
+   (**then reconnect** — the camera only reads it at connection time). The page
+   detects this and pauses GPS pushes with an on-screen instruction instead of
+   retrying.
 
 ## How it was reverse-engineered
 

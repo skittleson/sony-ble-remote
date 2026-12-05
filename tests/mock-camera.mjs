@@ -13,6 +13,7 @@ export class FakeCharacteristic {
     this.notifying = false;
     this.writeCalls = [];
     this.listeners = {};
+    this.failWrite = null;
   }
   startNotifications() { this.notifying = true; return Promise.resolve(); }
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
@@ -20,7 +21,11 @@ export class FakeCharacteristic {
     const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer;
     for (const fn of this.listeners['characteristicvaluechanged'] ?? []) fn({ target: { value: { buffer: buf } } });
   }
-  writeValueWithResponse(bytes) { this.writeCalls.push([...bytes]); return Promise.resolve(); }
+  writeValueWithResponse(bytes) {
+    this.writeCalls.push([...bytes]);
+    if (this.failWrite) { const e = new Error(this.failWrite); return Promise.reject(e); }
+    return Promise.resolve();
+  }
   readValue() { return Promise.resolve({ buffer: this.value ?? new Uint8Array(4).buffer }); }
 }
 

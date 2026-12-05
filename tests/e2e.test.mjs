@@ -121,6 +121,17 @@ export async function main() {
       assertEq(dv.getInt32(11, true), Math.round(34.0522 * 1e7), 'lat bytes');
       assertEq(dv.getInt32(15, true), Math.round(-118.2437 * 1e7), 'lon bytes');
     }],
+    ['T9 location disabled pauses push', async () => {
+      const { dom, geo, cam } = setup(9);
+      await freshApp(9);
+      await connect(cam, dom, geo);
+      await sleep(10);
+      cam.dd01.dispatchChange(new Uint8Array([0x03, 0x01, 0x02, 0x00]));
+      await sleep(10);
+      if (!dom.elements.get('log').textContent.includes('Location transfer disabled on camera')) throw new Error('log missing disabled message');
+      if (!dom.elements.get('loc-status').textContent.includes('Location transfer is OFF')) throw new Error('loc-status guidance missing');
+      if (cam.dd11.writeCalls.length > 1) throw new Error('dd11 write should be skipped when location is disabled');
+    }],
     ['T8 disconnect clears watch', async () => {
       const { dom, geo, cam } = setup(8);
       await freshApp(8);
