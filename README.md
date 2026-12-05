@@ -7,6 +7,9 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
 
 - **Shoot** — fires the confirmed half-press/full-press sequence over the camera's
   `8000FF00` service (`FF01` writes `01 07 → 01 09 → 01 08 → 01 06`).
+- **Camera control** — focus hold (press-and-hold), record start/stop, AF-ON, zoom
+  tele/wide, focus in/out, and two custom-key buttons, all over `FF01`; the camera's
+  `FF02` replies drive a live status board (focus / shutter / recording).
 - **Live status** — decodes the camera's `FF02` notify frames (`02 3F 40` = ready,
   `02 A0 20` = shutter fired) and `DD01` location-transfer frames.
 - **Set GPS location** — fills lat/lon from the browser's own location (asks for
@@ -27,7 +30,11 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
 1. Open this site in Chrome (or serve the folder locally: `npx serve .`).
 2. Turn the camera on.
 3. Click **Connect** and pick the camera in the browser's device picker.
-4. **Shoot** takes a photo; the status log shows the camera's replies.
+4. **Camera control**: **Fire shutter** takes a photo; **Focus (hold)** presses to
+   focus and releases when you let go; **Record** starts/stops video; **AF-ON**
+   focuses while held. Expand **More controls** for zoom tele/wide, focus in/out,
+   and the two custom keys. The **Camera status** board shows the camera's live
+   focus/shutter/recording state; the status log shows every reply.
 5. **Location**: click **Use my location** to fill the fields from the browser's
    GPS/Wi-Fi position (the page asks for permission), or enter lat/lon manually,
    then click **Set location**. If the camera rejects the write with GATT error

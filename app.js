@@ -15,6 +15,18 @@ const checkLocBtn = document.getElementById('check-loc');
 const locStatus = document.getElementById('loc-status');
 const locStateEl = document.getElementById('loc-state');
 const getLocBtn = document.getElementById('get-loc');
+const focusBtn = document.getElementById('focus-btn');
+const recordBtn = document.getElementById('record-btn');
+const afOnBtn = document.getElementById('af-on-btn');
+const zoomTeleBtn = document.getElementById('zoom-tele');
+const zoomWideBtn = document.getElementById('zoom-wide');
+const focusInBtn = document.getElementById('focus-in');
+const focusOutBtn = document.getElementById('focus-out');
+const custom1Btn = document.getElementById('custom-1');
+const custom2Btn = document.getElementById('custom-2');
+const focusStateEl = document.getElementById('focus-state');
+const shutterStateEl = document.getElementById('shutter-state');
+const recStateEl = document.getElementById('rec-state');
 
 let device = null;
 let server = null;
@@ -31,12 +43,31 @@ function log(msg) {
   logEl.textContent = lines.join('\n') + '\n';
 }
 
+async function writeCmd(bytes) {
+  await charFF01.writeValueWithResponse(new Uint8Array(bytes));
+  log('Wrote 0x' + bytes.map(b => b.toString(16).padStart(2,'0')).join(' '));
+}
+
 function bufHex(buf) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
 function setConnected(on) {
   shutterBtn.disabled = !on;
+  focusBtn.disabled = !on;
+  recordBtn.disabled = !on;
+  afOnBtn.disabled = !on;
+  zoomTeleBtn.disabled = !on;
+  zoomWideBtn.disabled = !on;
+  focusInBtn.disabled = !on;
+  focusOutBtn.disabled = !on;
+  custom1Btn.disabled = !on;
+  custom2Btn.disabled = !on;
+  if (!on) {
+    focusStateEl.textContent = 'No signal';
+    shutterStateEl.textContent = 'No signal';
+    recStateEl.textContent = 'No signal';
+  }
   connStatus.textContent = on ? 'Connected' : 'Disconnected';
 }
 
@@ -61,8 +92,9 @@ async function connectDevice(dev) {
       const d = new Uint8Array(e.target.value.buffer);
       if (d.length < 3) { log('hex: ' + bufHex(d.buffer)); return; }
       let msg;
-      if (d[1] === 0x3F) msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready';
-      else if (d[1] === 0xA0) msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready';
+      if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
+      else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
+      else if (d[1] === 0xD5) { recStateEl.textContent = d[2] === 0x20 ? 'Recording' : 'Stopped'; msg = d[2] === 0x20 ? 'Recording' : 'Stopped'; }
       else { log('hex: ' + bufHex(d.buffer)); return; }
       log(msg);
     });
@@ -79,6 +111,11 @@ async function connectDevice(dev) {
     const locState = await charDD21.readValue();
     locStateEl.textContent = 'Location state: ' + bufHex(locState.buffer);
     setConnected(true);
+    if (latInput.value && lonInput.value) {
+      await pushLocationToCamera();
+    } else {
+      requestLocation().then((pos) => { if (pos) pushLocationToCamera(); });
+    }
   } catch (err) {
     log('Connect error: ' + err.message);
     setConnected(false);
@@ -108,8 +145,7 @@ shutterBtn.addEventListener('click', async () => {
   const frames = [[0x01,0x07],[0x01,0x09],[0x01,0x08],[0x01,0x06]];
   try {
     for (const f of frames) {
-      await charFF01.writeValueWithResponse(new Uint8Array(f));
-      log('Wrote 0x' + f.map(b => b.toString(16).padStart(2,'0')).join(' '));
+      await writeCmd(f);
       await new Promise(r => setTimeout(r, 300));
     }
   } catch (err) {
@@ -117,6 +153,56 @@ shutterBtn.addEventListener('click', async () => {
   } finally {
     shutterBtn.disabled = false;
   }
+});
+
+focusBtn.addEventListener('pointerdown', async () => {
+  try { await writeCmd([0x01,0x07]); } catch (err) { log('Focus error: ' + err.message); }
+});
+const focusRelease = async () => {
+  try {
+    await writeCmd([0x01,0x08]);
+    await new Promise(r => setTimeout(r, 100));
+    await writeCmd([0x01,0x06]);
+  } catch (err) { log('Focus error: ' + err.message); }
+};
+focusBtn.addEventListener('pointerup', focusRelease);
+focusBtn.addEventListener('pointerleave', focusRelease);
+
+let recording = false;
+recordBtn.addEventListener('click', async () => {
+  try {
+    await writeCmd(recording ? [0x01,0x0e] : [0x01,0x0f]);
+    recording = !recording;
+    recordBtn.textContent = recording ? 'Stop recording' : 'Record';
+  } catch (err) {
+    log('Record error: ' + err.message);
+  }
+});
+
+afOnBtn.addEventListener('pointerdown', async () => {
+  try { await writeCmd([0x01,0x15]); } catch (err) { log('AF-ON error: ' + err.message); }
+});
+afOnBtn.addEventListener('pointerup', async () => {
+  try { await writeCmd([0x01,0x14]); } catch (err) { log('AF-ON error: ' + err.message); }
+});
+
+zoomTeleBtn.addEventListener('click', async () => {
+  try { await writeCmd([0x02,0x44,0x00]); } catch (err) { log('Zoom error: ' + err.message); }
+});
+zoomWideBtn.addEventListener('click', async () => {
+  try { await writeCmd([0x02,0x46,0x00]); } catch (err) { log('Zoom error: ' + err.message); }
+});
+focusInBtn.addEventListener('click', async () => {
+  try { await writeCmd([0x02,0x6b,0x00]); } catch (err) { log('Focus error: ' + err.message); }
+});
+focusOutBtn.addEventListener('click', async () => {
+  try { await writeCmd([0x02,0x6d,0x00]); } catch (err) { log('Focus error: ' + err.message); }
+});
+custom1Btn.addEventListener('click', async () => {
+  try { await writeCmd([0x01,0x21]); } catch (err) { log('Custom error: ' + err.message); }
+});
+custom2Btn.addEventListener('click', async () => {
+  try { await writeCmd([0x01,0x23]); } catch (err) { log('Custom error: ' + err.message); }
 });
 
 setLocBtn.addEventListener('click', async () => {
@@ -143,17 +229,36 @@ checkLocBtn.addEventListener('click', async () => {
   }
 });
 
+async function pushLocationToCamera() {
+  const lat = parseFloat(latInput.value);
+  const lon = parseFloat(lonInput.value);
+  if (isNaN(lat) || isNaN(lon)) return;
+  try {
+    await sendLocation(server, lat, lon);
+    const hex = await readLocationStatus(server);
+    locStatus.textContent = hex;
+    locStateEl.textContent = 'Location state: ' + hex;
+    log('Location pushed: ' + lat + ', ' + lon);
+  } catch (err) {
+    log('Location push error: ' + err.message);
+  }
+}
+
 function requestLocation() {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      latInput.value = pos.coords.latitude.toFixed(6);
-      lonInput.value = pos.coords.longitude.toFixed(6);
-    },
-    (err) => {
-      locStatus.textContent = err.message;
-    }
-  );
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        latInput.value = pos.coords.latitude.toFixed(6);
+        lonInput.value = pos.coords.longitude.toFixed(6);
+        resolve({ lat: latInput.value, lon: lonInput.value });
+      },
+      (err) => {
+        locStatus.textContent = err.message;
+        resolve(null);
+      }
+    );
+  });
 }
 
 getLocBtn.addEventListener('click', requestLocation);

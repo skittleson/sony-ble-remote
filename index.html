@@ -33,6 +33,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 label { display: grid; gap: var(--space-2xs); color: var(--color-ink-2); font-size: var(--text-xs); font-weight: 500; }
 input { min-height: 36px; padding: 0 var(--space-sm); font-size: 16px; background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-hair) solid var(--color-ink-2); border-radius: 0; width: 100%; }
 .actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
+.controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-xs); }
+.status-row { display: flex; justify-content: space-between; font-size: var(--text-sm); }
+.status-label { color: var(--color-muted); }
+.status-value { font-weight: 800; }
+summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm); padding: var(--space-2xs) 0; }
 </style>
 </head>
 <body>
@@ -45,8 +50,32 @@ input { min-height: 36px; padding: 0 var(--space-sm); font-size: 16px; backgroun
     <p class="help">Camera on. ‘Network → Send to Smartphone → Smartphone Connection’ ON. Page needs https or localhost for Web Bluetooth.</p>
   </section>
   <section>
-    <h2>Shoot</h2>
-    <button id="shutter" type="button" disabled>Fire shutter</button>
+    <h2>Camera control</h2>
+    <div class="controls-grid">
+      <button id="focus-btn" type="button" disabled>Focus (hold)</button>
+      <button id="shutter" type="button" disabled>Fire shutter</button>
+      <button id="record-btn" type="button" disabled>Record</button>
+      <button id="af-on-btn" type="button" disabled>AF-ON</button>
+    </div>
+    <details>
+      <summary>More controls</summary>
+      <div class="controls-grid">
+        <button id="zoom-tele" type="button" disabled>Zoom tele</button>
+        <button id="zoom-wide" type="button" disabled>Zoom wide</button>
+        <button id="focus-in" type="button" disabled>Focus in</button>
+        <button id="focus-out" type="button" disabled>Focus out</button>
+        <button id="custom-1" type="button" disabled>Custom 1</button>
+        <button id="custom-2" type="button" disabled>Custom 2</button>
+      </div>
+    </details>
+  </section>
+  <section>
+    <h2>Camera status</h2>
+    <div id="status-board">
+      <div class="status-row"><span class="status-label">Focus</span><span id="focus-state" class="status-value">No signal</span></div>
+      <div class="status-row"><span class="status-label">Shutter</span><span id="shutter-state" class="status-value">No signal</span></div>
+      <div class="status-row"><span class="status-label">Recording</span><span id="rec-state" class="status-value">No signal</span></div>
+    </div>
   </section>
   <section>
     <h2>Live status</h2>
