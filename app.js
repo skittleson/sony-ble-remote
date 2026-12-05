@@ -179,13 +179,14 @@ focusBtn.addEventListener('pointerup', focusRelease);
 focusBtn.addEventListener('pointerleave', focusRelease);
 
 let isRecording = false;
-recordBtn.addEventListener('click', async () => {
-  try {
-    await writeCmd([0x01,0x0f]);
-  } catch (err) {
-    log('Record error: ' + err.message);
-  }
+recordBtn.addEventListener('pointerdown', async () => {
+  try { await writeCmd([0x01,0x0f]); } catch (err) { log('Record error: ' + err.message); }
 });
+const recordRelease = async () => {
+  try { await writeCmd([0x01,0x0e]); } catch (err) { log('Record error: ' + err.message); }
+};
+recordBtn.addEventListener('pointerup', recordRelease);
+recordBtn.addEventListener('pointercancel', recordRelease);
 
 afOnBtn.addEventListener('pointerdown', async () => {
   try { await writeCmd([0x01,0x15]); } catch (err) { log('AF-ON error: ' + err.message); }
