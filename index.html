@@ -51,6 +51,9 @@ input { min-height: 36px; padding: 0 var(--space-sm); font-size: 16px; backgroun
 #record-btn.live { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
 #record-btn.live:hover:not(:disabled) { background: var(--color-accent); filter: brightness(0.94); }
 summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm); padding: var(--space-2xs) 0; }
+.foot { display: flex; justify-content: center; padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+.foot a { color: var(--color-muted); font-size: var(--text-xs); text-decoration: none; border-bottom: var(--rule-hair) solid var(--color-rule); padding-bottom: 2px; }
+.foot a:hover { color: var(--color-ink); border-bottom-color: var(--color-ink-2); }
 </style>
 </head>
 <body>
@@ -107,6 +110,9 @@ summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm);
     <p class="loc-line" id="lat">Not set</p>
     <p class="loc-line" id="lon">Not set</p>
   </section>
+  <footer class="foot">
+    <a href="docs.html">API reference</a>
+  </footer>
 </main>
 <script type="module" src="app.js"></script>
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js');</script>

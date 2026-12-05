@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sony a6400 API reference</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#08090b">
+<link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+<style>
+  body { margin: 0; background: #08090b; color: #e6e8ea; font-family: "Chivo Mono", ui-monospace, monospace; }
+  .topbar { display: none; }
+  .swagger-ui .topbar { display: none; }
+  .swagger-ui .information-container { display: none; }
+  .swagger-ui .wrapper { max-width: 80rem; margin: 0 auto; padding: var(--space-md, 16px); }
+  .swagger-ui, .swagger-ui .opblock, .swagger-ui .scheme-container, .swagger-ui select, .swagger-ui input[type=text] {
+    background: #0e0f12; color: #e6e8ea;
+  }
+  .swagger-ui .opblock .opblock-summary, .swagger-ui .opblock-description-wrapper, .swagger-ui .parameter__name, .swagger-ui .prop-name, .swagger-ui table thead tr th {
+    color: #e6e8ea;
+  }
+  .swagger-ui .opblock.opblock-post { background: #141619; border-color: #2a2d33; }
+  .swagger-ui .opblock.opblock-post .opblock-summary { border-color: #2a2d33; }
+  .swagger-ui .opblock.opblock-post .opblock-summary-method { background: #c20000; }
+  .swagger-ui .model-box, .swagger-ui .model { color: #c2c6cc; }
+  .swagger-ui .loading-container .loading:before { border-color: #c20000; }
+  .back { position: fixed; top: 12px; left: 16px; z-index: 10; color: #c20000; text-decoration: none; font-size: 13px; font-weight: 700; }
+  .back:hover { color: #f53e39; }
+</style>
+</head>
+<body>
+<a class="back" href="./">&#8592; Remote control</a>
+<div id="swagger-ui"></div>
+<script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js" crossorigin></script>
+<script>
+window.addEventListener('load', () => {
+  window.ui = SwaggerUIBundle({
+    url: './docs/sony-camera-api-openapi.yaml',
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+    defaultModelsExpandDepth: -1,
+    tryItOutEnabled: false,
+    presets: [SwaggerUIBundle.presets.apis],
+  });
+});
+</script>
+</body>
+</html>

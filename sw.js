@@ -1,5 +1,5 @@
 const CACHE = 'sony-ble-remote-v2';
-const ASSETS = ['./', './index.html', './app.js', './geo.js', './tokens.css', './base.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const ASSETS = ['./', './index.html', './app.js', './geo.js', './tokens.css', './base.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './docs.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
