@@ -5,33 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sony a6400 API reference</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#08090b">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
 <style>
-  body { margin: 0; background: #08090b; color: #e6e8ea; font-family: "Chivo Mono", ui-monospace, monospace; }
+  body { margin: 0; background: #ffffff; color: #1a1c1e; font-family: "Chivo Mono", ui-monospace, monospace; }
   .topbar { display: none; }
   .swagger-ui .topbar { display: none; }
   .swagger-ui .information-container { display: none; }
   .swagger-ui .wrapper { max-width: 80rem; margin: 0 auto; padding: var(--space-md, 16px); }
   .swagger-ui, .swagger-ui .opblock, .swagger-ui .scheme-container, .swagger-ui select, .swagger-ui input[type=text] {
-    background: #0e0f12; color: #e6e8ea;
+    background: #ffffff; color: #1a1c1e;
   }
   .swagger-ui .opblock .opblock-summary, .swagger-ui .opblock-description-wrapper, .swagger-ui .parameter__name, .swagger-ui .prop-name, .swagger-ui table thead tr th {
-    color: #e6e8ea;
+    color: #1a1c1e;
   }
-  .swagger-ui .opblock.opblock-post { background: #141619; border-color: #2a2d33; }
-  .swagger-ui .opblock.opblock-post .opblock-summary { border-color: #2a2d33; }
-  .swagger-ui .opblock.opblock-post .opblock-summary-method { background: #c20000; }
-  .swagger-ui .model-box, .swagger-ui .model { color: #c2c6cc; }
+  .swagger-ui .opblock.opblock-post { background: #ffffff; border-color: #d0d3d7; }
+  .swagger-ui .opblock.opblock-post .opblock-summary { border-color: #d0d3d7; }
+  .swagger-ui .opblock.opblock-post .opblock-summary-method { background: #c20000; color: #ffffff; }
+  .swagger-ui .model-box, .swagger-ui .model { color: #1a1c1e; }
   .swagger-ui .loading-container .loading:before { border-color: #c20000; }
+  .swagger-ui .btn { color: #1a1c1e; border-color: #d0d3d7; }
+  .swagger-ui .btn:hover { background: #f2f3f5; }
+  .swagger-ui table thead tr td, .swagger-ui table thead tr th { border-color: #d0d3d7; }
+  .swagger-ui .model-toggle:after { filter: invert(1); }
   .back { position: fixed; top: 12px; left: 16px; z-index: 10; color: #c20000; text-decoration: none; font-size: 13px; font-weight: 700; }
   .back:hover { color: #f53e39; }
+
+  /* ---- method catalogue (all JSON-RPC examples) ---- */
+  .catalogue { max-width: 80rem; margin: 0 auto; padding: 0 16px 64px; }
+  .catalogue h2 { font-size: 1rem; font-weight: 800; letter-spacing: -0.03em; border-bottom: 1px solid #d0d3d7; padding-bottom: 8px; margin: 40px 0 4px; }
+  .catalogue .svc-desc { color: #5a5e63; font-size: 0.8125rem; margin: 0 0 16px; }
+  .method { border: 1px solid #d0d3d7; margin-bottom: 8px; background: #ffffff; }
+  .method > summary { cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; list-style: none; }
+  .method > summary::-webkit-details-marker { display: none; }
+  .method > summary::before { content: "+"; color: #c20000; font-weight: 800; }
+  .method[open] > summary::before { content: "\2212"; }
+  .method .m-name { font-weight: 800; }
+  .method .m-group { color: #5a5e63; font-size: 0.75rem; border: 1px solid #d0d3d7; padding: 1px 6px; }
+  .method .m-summary { color: #1a1c1e; font-size: 0.8125rem; flex-basis: 100%; padding-left: 18px; }
+  .method .m-body { padding: 0 12px 12px 30px; }
+  .method .m-source { color: #5a5e63; font-size: 0.75rem; margin: 0 0 8px; }
+  .method .m-params { font-size: 0.8125rem; color: #1a1c1e; margin: 0 0 8px; white-space: pre-wrap; }
+  .ex { margin-top: 8px; }
+  .ex summary { cursor: pointer; font-size: 0.8125rem; color: #c20000; font-weight: 700; list-style: none; }
+  .ex summary::-webkit-details-marker { display: none; }
+  .ex pre { background: #f6f7f8; border: 1px solid #d0d3d7; padding: 10px 12px; overflow-x: auto; font-size: 0.8125rem; margin: 6px 0 0; }
+  .ex .req pre { border-left: 3px solid #c20000; }
+  .ex .resp pre { border-left: 3px solid #1a1c1e; }
+  .catalogue .filter { margin: 8px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .catalogue .filter input { font: inherit; font-size: 0.8125rem; padding: 6px 10px; border: 1px solid #d0d3d7; background: #ffffff; color: #1a1c1e; min-width: 16rem; }
 </style>
 </head>
 <body>
 <a class="back" href="./">&#8592; Remote control</a>
 <div id="swagger-ui"></div>
+<div class="catalogue" id="catalogue">
+  <h2>Method catalogue — every JSON-RPC request &amp; response</h2>
+  <p class="svc-desc">All 311 methods from the Sony a6400 ScalarWebAPI, grouped by service. Expand a method to see its documented params and a concrete request/response pair. Generated from the same OpenAPI spec as the console above.</p>
+  <div class="filter"><input id="filter" type="text" placeholder="Filter methods… (e.g. zoom, battery, liveview)" autocomplete="off"></div>
+  <div id="svc-list"></div>
+</div>
 <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js" crossorigin></script>
+<script src="https://unpkg.com/js-yaml@4/dist/js-yaml.min.js"></script>
 <script>
 window.addEventListener('load', () => {
   window.ui = SwaggerUIBundle({
@@ -42,7 +77,56 @@ window.addEventListener('load', () => {
     tryItOutEnabled: false,
     presets: [SwaggerUIBundle.presets.apis],
   });
+  renderCatalogue();
 });
+
+async function renderCatalogue() {
+  const res = await fetch('./docs/sony-camera-api-openapi.yaml');
+  const spec = jsyaml.load(await res.text());
+  const host = document.getElementById('svc-list');
+  const SVC_DESC = {
+    '/sony/camera': 'Shutter, zoom, liveview, recording, focus and ~180 camera property methods.',
+    '/sony/system': 'Device identity, clock, access point, app-specific settings.',
+    '/sony/accessControl': 'Private-API enablement — first step of the IEM session flow.',
+    '/sony/contentSync': 'Pairing and sync status.',
+    '/sony/avContent': 'Content listing and streaming control.',
+    '/sony/appControl': 'Application list and lifecycle.',
+  };
+  for (const [path, item] of Object.entries(spec.paths || {})) {
+    const methods = (item.post || {})['x-sony-methods'] || {};
+    const names = Object.keys(methods);
+    if (!names.length) continue;
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${path} <span style="color:#5a5e63;font-weight:400">(${names.length} methods)</span></h2>
+      <p class="svc-desc">${SVC_DESC[path] || ''}</p>`;
+    const list = document.createElement('div');
+    list.className = 'methods';
+    for (const name of names) {
+      const m = methods[name];
+      const det = document.createElement('details');
+      det.className = 'method';
+      det.dataset.name = name.toLowerCase();
+      let html = `<summary><span class="m-name">${name}</span><span class="m-group">${m.group || ''}</span><span class="m-summary">${m.summary || ''}</span></summary><div class="m-body">`;
+      if (m.source) html += `<p class="m-source">source: ${m.source}</p>`;
+      if (m.params) html += `<p class="m-params">params: ${m.params}</p>`;
+      if (m.examples) {
+        html += `<details class="ex req"><summary>Request</summary><pre>${JSON.stringify(m.examples.request, null, 2)}</pre></details>`;
+        html += `<details class="ex resp"><summary>Response</summary><pre>${JSON.stringify(m.examples.response, null, 2)}</pre></details>`;
+      }
+      html += '</div>';
+      det.innerHTML = html;
+      list.appendChild(det);
+    }
+    sec.appendChild(list);
+    host.appendChild(sec);
+  }
+  document.getElementById('filter').addEventListener('input', (ev) => {
+    const q = ev.target.value.toLowerCase();
+    document.querySelectorAll('.method').forEach(el => {
+      el.style.display = !q || el.dataset.name.includes(q) ? '' : 'none';
+    });
+  });
+}
 </script>
 </body>
 </html>
