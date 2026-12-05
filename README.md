@@ -2,6 +2,8 @@
 
 Control a Sony a6400 (ILCE-6400) camera from a static web page — no app, no bridge,
 no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
+Installable as a PWA (add to home screen) — the app shell is cached offline,
+the camera itself is only reachable through Web Bluetooth.
 
 ## What it does
 
@@ -67,3 +69,5 @@ cross-verified against the live a6400:
 - `index.html` — the whole UI (inline CSS, no external resources).
 - `app.js` — connect, shutter, status decode.
 - `geo.js` — the DD11 location payload builder and helpers.
+- `manifest.webmanifest` + `sw.js` — PWA installability and offline app shell.
+- `icons/` — app icons (192/512 + maskable).

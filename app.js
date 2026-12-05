@@ -34,11 +34,12 @@ let charDD21 = null;
 let locWatchId = null;
 
 function log(msg) {
-  const line = `${new Date().toISOString()}  ${msg}`;
+  const line = `${new Date().toISOString().slice(11, 23)}  ${msg}`;
   logEl.textContent += line + '\n';
   const lines = logEl.textContent.split('\n').filter(Boolean);
   if (lines.length > 50) lines.splice(0, lines.length - 50);
   logEl.textContent = lines.join('\n') + '\n';
+  logEl.scrollTop = logEl.scrollHeight;
 }
 
 async function writeCmd(bytes) {
@@ -65,6 +66,10 @@ function setConnected(on) {
     focusStateEl.textContent = 'No signal';
     shutterStateEl.textContent = 'No signal';
     recStateEl.textContent = 'No signal';
+    focusStateEl.classList.remove('live');
+    shutterStateEl.classList.remove('live');
+    recStateEl.classList.remove('live');
+    recordBtn.classList.remove('live');
   }
   connStatus.textContent = on ? 'Connected' : 'Disconnected';
   connStatus.classList.toggle('live', on);
@@ -94,9 +99,9 @@ async function connectDevice(dev) {
       const d = new Uint8Array(e.target.value.buffer);
       if (d.length < 3) { log('hex: ' + bufHex(d.buffer)); return; }
       let msg;
-      if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
-      else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
-      else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; msg = isRecording ? 'Recording' : 'Stopped'; }
+      if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; focusStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
+      else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; shutterStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
+      else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recStateEl.classList.toggle('live', isRecording); recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; recordBtn.classList.toggle('live', isRecording); msg = isRecording ? 'Recording' : 'Stopped'; }
       else { log('hex: ' + bufHex(d.buffer)); return; }
       log(msg);
     });
