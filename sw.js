@@ -1,4 +1,4 @@
-const CACHE = 'sony-ble-remote-v3';
+const CACHE = 'sony-ble-remote-v4';
 const ASSETS = ['./', './index.html', './app.js', './geo.js', './tokens.css', './base.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './docs.html'];
 
 self.addEventListener('install', (e) => {

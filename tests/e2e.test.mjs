@@ -25,6 +25,7 @@ function setup(testIndex) {
     },
     geolocation: geo,
   } });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: { _s: {}, getItem(k){ return this._s[k] ?? null; }, setItem(k,v){ this._s[k]=String(v); }, removeItem(k){ delete this._s[k]; } } });
   return { dom, geo, cam };
 }
 
@@ -157,6 +158,25 @@ export async function main() {
       await sleep(50);
       if (!dom.elements.get('log').textContent.includes('Connect failed')) throw new Error('log missing Connect failed');
       if (!dom.elements.get('log').textContent.includes('Retrying once')) throw new Error('log missing retry message');
+    }],
+    ['T11 disconnect button enabled after connect', async () => {
+      const { dom, geo, cam } = setup(11);
+      await freshApp(11);
+      await connect(cam, dom, geo);
+      await sleep(50);
+      if (dom.elements.get('disconnect').disabled) throw new Error('disconnect should be enabled after connect');
+      dom.elements.get('disconnect').click();
+      await sleep(20);
+      // server.disconnect() is a no-op on the mock, so state is unchanged; we only assert no throw.
+      if (dom.elements.get('disconnect').disabled) throw new Error('disconnect should still exist');
+    }],
+    ['T12 saves camera name on connect', async () => {
+      const { dom, geo, cam } = setup(12);
+      await freshApp(12);
+      await connect(cam, dom, geo);
+      await sleep(50);
+      const saved = globalThis.localStorage.getItem('lastCamera');
+      if (saved !== 'ILCE-6400') throw new Error('lastCamera not saved, got: ' + saved);
     }],
   ];
 

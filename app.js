@@ -25,6 +25,7 @@ const custom2Btn = document.getElementById('custom-2');
 const focusStateEl = document.getElementById('focus-state');
 const shutterStateEl = document.getElementById('shutter-state');
 const recStateEl = document.getElementById('rec-state');
+const disconnectBtn = document.getElementById('disconnect');
 
 let device = null;
 let server = null;
@@ -36,6 +37,7 @@ let locWatchId = null;
 let isRecording = false;
 let recordPending = null;
 let locationDisabled = false;
+let connecting = false;
 
 function log(msg) {
   const line = `${new Date().toISOString().slice(11, 23)}  ${msg}`;
@@ -66,6 +68,7 @@ function setConnected(on) {
   focusOutBtn.disabled = !on;
   custom1Btn.disabled = !on;
   custom2Btn.disabled = !on;
+  disconnectBtn.disabled = !on;
   if (!on) {
     focusStateEl.textContent = 'No signal';
     shutterStateEl.textContent = 'No signal';
@@ -84,61 +87,70 @@ function setConnected(on) {
 }
 
 async function connectDevice(dev) {
-  device = dev;
-  server = await device.gatt.connect();
-  const svc = await server.getPrimaryService(SVC_REMOTE);
-  if (!svc) throw new Error('Camera GATT service not found — the phone may have a stale Bluetooth cache or another app is holding the camera. Close other camera apps (Imaging Edge, a previous remote tab) and reconnect.');
-  charFF01 = await svc.getCharacteristic(CHAR_FF01);
-  charFF02 = await svc.getCharacteristic(CHAR_FF02);
-  const locSvc = await server.getPrimaryService(SVC_LOCATION);
-  charDD01 = await locSvc.getCharacteristic(CHAR_DD01);
-  charDD21 = await locSvc.getCharacteristic(CHAR_DD21);
+  if (connecting) return;
+  connecting = true;
+  try {
+    device = dev;
+    server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC_REMOTE);
+    if (!svc) throw new Error('Camera GATT service not found — the phone may have a stale Bluetooth cache or another app is holding the camera. Close other camera apps (Imaging Edge, a previous remote tab) and reconnect.');
+    charFF01 = await svc.getCharacteristic(CHAR_FF01);
+    charFF02 = await svc.getCharacteristic(CHAR_FF02);
+    const locSvc = await server.getPrimaryService(SVC_LOCATION);
+    charDD01 = await locSvc.getCharacteristic(CHAR_DD01);
+    charDD21 = await locSvc.getCharacteristic(CHAR_DD21);
 
-  device.addEventListener('gattserverdisconnected', () => {
-    log('Disconnected');
-    setConnected(false);
-    isRecording = false;
-    locationDisabled = false;
-    recordBtn.textContent = 'Record';
-    if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
-  });
-
-  await charFF02.startNotifications();
-  charFF02.addEventListener('characteristicvaluechanged', (e) => {
-    const d = new Uint8Array(e.target.value.buffer);
-    if (d.length < 3) { log('hex: ' + bufHex(d.buffer)); return; }
-    let msg;
-    if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; focusStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
-    else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; shutterStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
-    else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recStateEl.classList.toggle('live', isRecording); recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; recordBtn.classList.toggle('live', isRecording); recordBtn.disabled = false; clearTimeout(recordPending); recordPending = null; msg = isRecording ? 'Recording' : 'Stopped'; }
-    else { log('hex: ' + bufHex(d.buffer)); return; }
-    log(msg);
-  });
-
-  await charDD01.startNotifications();
-  charDD01.addEventListener('characteristicvaluechanged', (e) => {
-    const d = new Uint8Array(e.target.value.buffer);
-    const key = Array.from(d).join(',');
-    if (key === '3,1,2,0') {
-      locationDisabled = true;
-      locStatus.textContent = 'Location transfer is OFF on the camera. Enable it in the camera menu (Network / Setup → a Location / Location Information entry), then reconnect — the camera only reads this setting at connection time.';
-      log('Location transfer disabled on camera — GPS push paused');
-    } else if (key === '3,1,3,1') {
+    device.addEventListener('gattserverdisconnected', () => {
+      log('Disconnected');
+      setConnected(false);
+      isRecording = false;
+      connecting = false;
       locationDisabled = false;
-      log('Location transfer available');
-    } else {
-      log('hex: ' + bufHex(d.buffer));
-    }
-  });
+      recordBtn.textContent = 'Record';
+      if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
+    });
 
-  const locState = await charDD21.readValue();
-  locStateEl.textContent = 'Location state: ' + bufHex(locState.buffer);
-  setConnected(true);
-  startLocationWatch();
-  if (latInput.textContent && lonInput.textContent) {
-    await pushLocationToCamera();
-  } else {
-    requestLocation().then((pos) => { if (pos) pushLocationToCamera(); });
+    await charFF02.startNotifications();
+    charFF02.addEventListener('characteristicvaluechanged', (e) => {
+      const d = new Uint8Array(e.target.value.buffer);
+      if (d.length < 3) { log('hex: ' + bufHex(d.buffer)); return; }
+      let msg;
+      if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; focusStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
+      else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; shutterStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
+      else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recStateEl.classList.toggle('live', isRecording); recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; recordBtn.classList.toggle('live', isRecording); recordBtn.disabled = false; clearTimeout(recordPending); recordPending = null; msg = isRecording ? 'Recording' : 'Stopped'; }
+      else { log('hex: ' + bufHex(d.buffer)); return; }
+      log(msg);
+    });
+
+    await charDD01.startNotifications();
+    charDD01.addEventListener('characteristicvaluechanged', (e) => {
+      const d = new Uint8Array(e.target.value.buffer);
+      const key = Array.from(d).join(',');
+      if (key === '3,1,2,0') {
+        locationDisabled = true;
+        locStatus.textContent = 'Location transfer is OFF on the camera. Enable it in the camera menu (Network / Setup → a Location / Location Information entry), then reconnect — the camera only reads this setting at connection time.';
+        log('Location transfer disabled on camera — GPS push paused');
+      } else if (key === '3,1,3,1') {
+        locationDisabled = false;
+        log('Location transfer available');
+      } else {
+        log('hex: ' + bufHex(d.buffer));
+      }
+    });
+
+    const locState = await charDD21.readValue();
+    locStateEl.textContent = 'Location state: ' + bufHex(locState.buffer);
+    setConnected(true);
+    try { localStorage.setItem('lastCamera', dev.name || dev.id || ''); } catch (e) {}
+    startLocationWatch();
+    if (latInput.textContent && lonInput.textContent) {
+      await pushLocationToCamera();
+    } else {
+      requestLocation().then((pos) => { if (pos) pushLocationToCamera(); });
+    }
+  } catch (err) {
+    connecting = false;
+    throw err;
   }
 }
 async function doConnect() {
@@ -239,6 +251,9 @@ custom1Btn.addEventListener('click', async () => {
 custom2Btn.addEventListener('click', async () => {
   try { await writeCmd([0x01,0x23]); } catch (err) { log('Custom error: ' + err.message); }
 });
+disconnectBtn.addEventListener('click', () => {
+  if (server && server.connected) { server.disconnect(); }
+});
 
 async function pushLocationToCamera() {
   if (locationDisabled) return;
@@ -294,4 +309,56 @@ function requestLocation() {
   });
 }
 
+
+let autoReconnectDone = false;
+async function autoReconnect() {
+  if (autoReconnectDone) return;
+  autoReconnectDone = true;
+  try {
+    if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return;
+    // Only auto-reconnect if we have a saved camera name (set by previous successful connect)
+    let saved = '';
+    try { saved = localStorage.getItem('lastCamera') || ''; } catch (e) {}
+    if (!saved) return;
+    const remembered = await navigator.bluetooth.getDevices();
+    if (remembered.length === 0) return;
+    // Skip if already connected (e.g. by a previous connectDevice call)
+    if (device && server) return;
+    // Prefer a camera by name; fall back to the first remembered device.
+    const cam = remembered.find(d => (d.name || '').includes('ILCE')) || remembered[0];
+    log('Auto-reconnecting to ' + (cam.name || cam.id) + '…');
+    await connectDevice(cam);
+  } catch (err) {
+    log('Auto-reconnect skipped: ' + err.message);
+  }
+}
+
+function setupReconnectButton() {
+  let saved = '';
+  try { saved = localStorage.getItem('lastCamera') || ''; } catch (e) {}
+  if (!saved) return;
+  const section = document.getElementById('connect-section');
+  if (!section) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'reconnect';
+  btn.textContent = 'Reconnect to ' + saved;
+  btn.addEventListener('click', async () => {
+    try {
+      btn.disabled = true;
+      const dev = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'ILCE' }],
+        optionalServices: [SVC_REMOTE, SVC_LOCATION],
+      });
+      await connectDevice(dev);
+    } catch (err) {
+      log('Reconnect failed: ' + err.message);
+      btn.disabled = false;
+    }
+  });
+  section.insertBefore(btn, section.firstChild.nextSibling);
+}
+
+autoReconnect();
+setupReconnectButton();
 requestLocation();
