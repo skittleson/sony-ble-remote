@@ -1,0 +1,54 @@
+# Sony a6400 BLE Remote
+
+Control a Sony a6400 (ILCE-6400) camera from a static web page — no app, no bridge,
+no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
+
+## What it does
+
+- **Shoot** — fires the confirmed half-press/full-press sequence over the camera's
+  `8000FF00` service (`FF01` writes `01 07 → 01 09 → 01 08 → 01 06`).
+- **Live status** — decodes the camera's `FF02` notify frames (`02 3F 40` = ready,
+  `02 A0 20` = shutter fired) and `DD01` location-transfer frames.
+- **Set GPS location** — writes a 91-byte location+time payload to `DD11`
+  (lat/lon × 10⁷ int32 LE, UTC date/time), so photos get embedded coordinates.
+
+## Requirements
+
+- Chrome or Edge on desktop (Web Bluetooth is not in Firefox or Safari).
+- The camera's menu **Network → Send to Smartphone → Smartphone Connection**
+  must be **ON**. When it is Off, the camera ACKs every write at the GATT layer
+  but its application layer never responds — writes are silently dropped.
+- The page must be loaded over **https** or **localhost** (browser security
+  requirement for Web Bluetooth).
+
+## Usage
+
+1. Open this site in Chrome (or serve the folder locally: `npx serve .`).
+2. Turn the camera on.
+3. Click **Connect** and pick the camera in the browser's device picker.
+4. **Shoot** takes a photo; the status log shows the camera's replies.
+5. **Location**: enter lat/lon and click **Set location**. If the camera rejects
+   the write with GATT error `0x91`, location transfer is disabled on the camera
+   — enable "Location Information Linkage" on the camera or in the pairing app.
+
+## How it was reverse-engineered
+
+The protocol was recovered from Sony's Imaging Edge Mobile APK (decompiled) and
+cross-verified against the live a6400:
+
+- BLE advertisement: manufacturer id `301` (Sony), protocol version `0x6400`,
+  model code `E1`; capability byte carries location/wifi/pairing support+enabled bits.
+- `8000FF00` — remote control: `FF01` write commands, `FF02` 3-byte status notifies.
+- `8000DD00` — location: `DD11` write payload, `DD01` notify (`03 01 02 00` =
+  transfer disabled), `DD21` read state.
+- `8000EE00` — pairing: `EE01` write `06 08 01 00 00 00 00` (a no-op on this
+  firmware; OS-level bonding is what matters).
+- This camera exposes **no** `8000CC00` service, so there is no BLE image
+  transfer and no Wi-Fi credential handover — images stay on the Wi-Fi
+  (ScalarWebAPI) path.
+
+## Files
+
+- `index.html` — the whole UI (inline CSS, no external resources).
+- `app.js` — connect, shutter, status decode.
+- `geo.js` — the DD11 location payload builder and helpers.
