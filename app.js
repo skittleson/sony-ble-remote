@@ -33,6 +33,8 @@ let charFF02 = null;
 let charDD01 = null;
 let charDD21 = null;
 let locWatchId = null;
+let isRecording = false;
+let recordPending = null;
 
 function log(msg) {
   const line = `${new Date().toISOString().slice(11, 23)}  ${msg}`;
@@ -71,6 +73,9 @@ function setConnected(on) {
     shutterStateEl.classList.remove('live');
     recStateEl.classList.remove('live');
     recordBtn.classList.remove('live');
+    recordBtn.disabled = true;
+    clearTimeout(recordPending);
+    recordPending = null;
   }
   connectSection.hidden = on;
   connectBtn.hidden = on;
@@ -103,7 +108,7 @@ async function connectDevice(dev) {
       let msg;
       if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; focusStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
       else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; shutterStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
-      else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recStateEl.classList.toggle('live', isRecording); recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; recordBtn.classList.toggle('live', isRecording); msg = isRecording ? 'Recording' : 'Stopped'; }
+      else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recStateEl.classList.toggle('live', isRecording); recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; recordBtn.classList.toggle('live', isRecording); recordBtn.disabled = false; clearTimeout(recordPending); recordPending = null; msg = isRecording ? 'Recording' : 'Stopped'; }
       else { log('hex: ' + bufHex(d.buffer)); return; }
       log(msg);
     });
@@ -180,15 +185,19 @@ const focusRelease = async () => {
 focusBtn.addEventListener('pointerup', focusRelease);
 focusBtn.addEventListener('pointerleave', focusRelease);
 
-let isRecording = false;
-recordBtn.addEventListener('pointerdown', async () => {
-  try { await writeCmd([0x01,0x0f]); } catch (err) { log('Record error: ' + err.message); }
+recordBtn.addEventListener('click', async () => {
+  if (recordBtn.disabled) return;
+  recordBtn.disabled = true;
+  try {
+    await writeCmd([0x01,0x0f]);
+  } catch (err) {
+    log('Record error: ' + err.message);
+    recordBtn.disabled = false;
+    return;
+  }
+  clearTimeout(recordPending);
+  recordPending = setTimeout(() => { recordBtn.disabled = false; recordPending = null; }, 5000);
 });
-const recordRelease = async () => {
-  try { await writeCmd([0x01,0x0e]); } catch (err) { log('Record error: ' + err.message); }
-};
-recordBtn.addEventListener('pointerup', recordRelease);
-recordBtn.addEventListener('pointercancel', recordRelease);
 
 afOnBtn.addEventListener('pointerdown', async () => {
   try { await writeCmd([0x01,0x15]); } catch (err) { log('AF-ON error: ' + err.message); }

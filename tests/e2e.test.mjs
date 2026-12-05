@@ -73,24 +73,25 @@ export async function main() {
       await sleep(10);
       assertEq(dom.elements.get('rec-state').textContent, 'Recording', 'rec-state');
     }],
-    ['T5 record hold-release', async () => {
+    ['T5 record toggle', async () => {
       const { dom, cam } = setup(5);
       await freshApp(5);
       await connect(cam, dom, null);
-      dom.elements.get('record-btn').dispatchEvent({type:'pointerdown'});
+      dom.elements.get('record-btn').click();
       await sleep(20);
       assertDeepEq(cam.ff01.writeCalls.at(-1), [1,15], 'record start');
+      if (!dom.elements.get('record-btn').disabled) throw new Error('button should be disabled while pending');
       cam.ff02.dispatchChange(new Uint8Array([0,0xd5,0x20]));
       await sleep(10);
       assertEq(dom.elements.get('record-btn').textContent, 'Stop recording', 'button label after start');
-      dom.elements.get('record-btn').dispatchEvent({type:'pointerdown'});
-      await sleep(5);
-      dom.elements.get('record-btn').dispatchEvent({type:'pointerup'});
+      if (dom.elements.get('record-btn').disabled) throw new Error('button should re-enable on D5');
+      dom.elements.get('record-btn').click();
       await sleep(20);
-      assertDeepEq(cam.ff01.writeCalls.at(-1), [1,14], 'record stop (release)');
+      assertDeepEq(cam.ff01.writeCalls.at(-1), [1,15], 'record stop (toggle again)');
       cam.ff02.dispatchChange(new Uint8Array([0,0xd5,0x00]));
       await sleep(10);
       assertEq(dom.elements.get('record-btn').textContent, 'Record', 'button label after stop');
+      if (dom.elements.get('record-btn').disabled) throw new Error('button should re-enable on D5 stop');
     }],
     ['T6 connect via getDevices', async () => {
       const { dom, geo, cam } = setup(6);
