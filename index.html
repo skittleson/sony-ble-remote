@@ -54,6 +54,11 @@ summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm);
 .foot { display: flex; justify-content: center; padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
 .foot a { color: var(--color-muted); font-size: var(--text-xs); text-decoration: none; border-bottom: var(--rule-hair) solid var(--color-rule); padding-bottom: 2px; }
 .foot a:hover { color: var(--color-ink); border-bottom-color: var(--color-ink-2); }
+.info { border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper-3); padding: var(--space-sm) var(--space-md); }
+.info summary { font-size: var(--text-sm); font-weight: 800; color: var(--color-ink-2); padding: var(--space-2xs) 0; }
+.info-body { display: grid; gap: var(--space-md); padding-top: var(--space-sm); }
+.info-group { display: grid; gap: var(--space-2xs); }
+.info-group h3 { font-size: var(--text-xs); font-weight: 800; color: var(--color-muted); margin: 0; }
 </style>
 </head>
 <body>
@@ -95,21 +100,23 @@ summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm);
       </div>
     </details>
   </section>
-  <details class="diag">
-    <summary>Diagnostic log</summary>
-    <div id="log"></div>
+  <details class="info">
+    <summary>Info</summary>
+    <div class="info-body">
+      <div class="info-group">
+        <h3>Location</h3>
+        <p class="help">Filled from your browser location and pushed to the camera automatically on connect.</p>
+        <p id="loc-status"></p>
+        <p id="loc-state"></p>
+        <p class="loc-line" id="lat">Not set</p>
+        <p class="loc-line" id="lon">Not set</p>
+      </div>
+      <div class="info-group">
+        <h3>Diagnostic log</h3>
+        <div id="log"></div>
+      </div>
+    </div>
   </details>
-  <section>
-    <h2>Location</h2>
-    <p class="help">Filled from your browser location and pushed to the camera automatically on connect. Values shown in Settings.</p>
-    <p id="loc-status"></p>
-    <p id="loc-state"></p>
-  </section>
-  <section>
-    <h2>Settings</h2>
-    <p class="loc-line" id="lat">Not set</p>
-    <p class="loc-line" id="lon">Not set</p>
-  </section>
   <footer class="foot">
     <a href="docs.html">API reference</a>
   </footer>
