@@ -19,6 +19,9 @@ no USB tether. Built on the **Web Bluetooth** API; served by GitHub Pages.
 ## Requirements
 
 - Chrome or Edge on desktop (Web Bluetooth is not in Firefox or Safari).
+  On Linux, use the **native Google Chrome** (`/opt/google/chrome/chrome`) —
+  the Flatpak Chromium is missing Web Bluetooth entirely (`navigator.bluetooth`
+  is `undefined`) and the page will fail with "getDevices failed".
 - The camera's menu **Network → Send to Smartphone → Smartphone Connection**
   must be **ON**. When it is Off, the camera ACKs every write at the GATT layer
   but its application layer never responds — writes are silently dropped.

@@ -135,11 +135,13 @@ async function doConnect() {
     log('getDevices failed: ' + e.message);
   }
   device = await navigator.bluetooth.requestDevice({
+    acceptAllDevices: true,
     optionalServices: [SVC_REMOTE, SVC_LOCATION],
   });
   await connectDevice(device);
 }
 connectBtn.addEventListener('click', doConnect);
+window.addEventListener('unhandledrejection', (e) => log('Uncaught: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason))));
 
 shutterBtn.addEventListener('click', async () => {
   shutterBtn.disabled = true;
