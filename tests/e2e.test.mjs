@@ -17,6 +17,7 @@ function setup(testIndex) {
   const geo = new FakeGeolocation();
   const cam = makeMockCamera();
   Object.defineProperty(globalThis, 'document', { value: dom, configurable: true, writable: true });
+  Object.defineProperty(globalThis, 'window', { value: { addEventListener: () => {} }, configurable: true, writable: true });
   Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: {
     bluetooth: {
       getDevices: () => Promise.resolve([cam.device]),
@@ -77,11 +78,17 @@ export async function main() {
       await freshApp(5);
       await connect(cam, dom, null);
       dom.elements.get('record-btn').click();
-      await sleep(10);
+      await sleep(20);
       assertDeepEq(cam.ff01.writeCalls.at(-1), [1,15], 'record start');
-      dom.elements.get('record-btn').click();
+      cam.ff02.dispatchChange(new Uint8Array([0,0xd5,0x20]));
       await sleep(10);
+      assertEq(dom.elements.get('record-btn').textContent, 'Stop recording', 'button label after start');
+      dom.elements.get('record-btn').click();
+      await sleep(20);
       assertDeepEq(cam.ff01.writeCalls.at(-1), [1,14], 'record stop');
+      cam.ff02.dispatchChange(new Uint8Array([0,0xd5,0x00]));
+      await sleep(10);
+      assertEq(dom.elements.get('record-btn').textContent, 'Record', 'button label after stop');
     }],
     ['T6 connect via getDevices', async () => {
       const { dom, geo, cam } = setup(6);

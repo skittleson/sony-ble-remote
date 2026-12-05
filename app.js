@@ -84,6 +84,8 @@ async function connectDevice(dev) {
     device.addEventListener('gattserverdisconnected', () => {
       log('Disconnected');
       setConnected(false);
+      isRecording = false;
+      recordBtn.textContent = 'Record';
       if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
     });
 
@@ -94,7 +96,7 @@ async function connectDevice(dev) {
       let msg;
       if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
       else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
-      else if (d[1] === 0xD5) { recStateEl.textContent = d[2] === 0x20 ? 'Recording' : 'Stopped'; msg = d[2] === 0x20 ? 'Recording' : 'Stopped'; }
+      else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; msg = isRecording ? 'Recording' : 'Stopped'; }
       else { log('hex: ' + bufHex(d.buffer)); return; }
       log(msg);
     });
@@ -171,12 +173,10 @@ const focusRelease = async () => {
 focusBtn.addEventListener('pointerup', focusRelease);
 focusBtn.addEventListener('pointerleave', focusRelease);
 
-let recording = false;
+let isRecording = false;
 recordBtn.addEventListener('click', async () => {
   try {
-    await writeCmd(recording ? [0x01,0x0e] : [0x01,0x0f]);
-    recording = !recording;
-    recordBtn.textContent = recording ? 'Stop recording' : 'Record';
+    await writeCmd(isRecording ? [0x01,0x0e] : [0x01,0x0f]);
   } catch (err) {
     log('Record error: ' + err.message);
   }
