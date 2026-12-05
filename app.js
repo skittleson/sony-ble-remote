@@ -69,6 +69,7 @@ function setConnected(on) {
     recStateEl.textContent = 'No signal';
   }
   connStatus.textContent = on ? 'Connected' : 'Disconnected';
+  connStatus.classList.toggle('live', on);
 }
 
 async function connectDevice(dev) {
