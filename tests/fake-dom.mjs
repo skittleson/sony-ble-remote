@@ -1,7 +1,7 @@
 export class FakeElement {
   constructor(id) {
     this.id = id;
-    this.textContent = '';
+    this.textContent = id === 'conn-pill' ? 'Connected' : '';
     this.value = '';
     this.disabled = false;
     this.listeners = {};
@@ -35,7 +35,7 @@ export class FakeDocument {
   getElementById(id) { return this.elements.get(id) ?? null; }
 }
 
-const IDS = ['connect','conn-status','shutter','log','lat','lon','loc-status','loc-state','focus-btn','record-btn','af-on-btn','zoom-tele','zoom-wide','focus-in','focus-out','custom-1','custom-2','focus-state','shutter-state','rec-state'];
+const IDS = ['connect','conn-pill','connect-section','shutter','log','lat','lon','loc-status','loc-state','focus-btn','record-btn','af-on-btn','zoom-tele','zoom-wide','focus-in','focus-out','custom-1','custom-2','focus-state','shutter-state','rec-state'];
 
 export function makeDom() {
   const doc = new FakeDocument();

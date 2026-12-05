@@ -5,7 +5,8 @@ const CHAR_FF01 = '0000ff01-0000-1000-8000-00805f9b34fb';
 const CHAR_FF02 = '0000ff02-0000-1000-8000-00805f9b34fb';
 
 const connectBtn = document.getElementById('connect');
-const connStatus = document.getElementById('conn-status');
+const connectSection = document.getElementById('connect-section');
+const connPill = document.getElementById('conn-pill');
 const shutterBtn = document.getElementById('shutter');
 const logEl = document.getElementById('log');
 const latInput = document.getElementById('lat');
@@ -71,8 +72,9 @@ function setConnected(on) {
     recStateEl.classList.remove('live');
     recordBtn.classList.remove('live');
   }
-  connStatus.textContent = on ? 'Connected' : 'Disconnected';
-  connStatus.classList.toggle('live', on);
+  connectSection.hidden = on;
+  connectBtn.hidden = on;
+  connPill.hidden = !on;
 }
 
 async function connectDevice(dev) {

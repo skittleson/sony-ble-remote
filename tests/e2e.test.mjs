@@ -73,7 +73,7 @@ export async function main() {
       await sleep(10);
       assertEq(dom.elements.get('rec-state').textContent, 'Recording', 'rec-state');
     }],
-    ['T5 record toggle', async () => {
+    ['T5 record hold-release', async () => {
       const { dom, cam } = setup(5);
       await freshApp(5);
       await connect(cam, dom, null);
@@ -97,8 +97,10 @@ export async function main() {
       await freshApp(6);
       await connect(cam, dom, geo);
       await sleep(50);
-      assertEq(dom.elements.get('conn-status').textContent, 'Connected', 'conn-status');
-      if (!dom.elements.get('conn-status').classList.contains('live')) throw new Error('expected live class');
+      assertEq(dom.elements.get('conn-pill').textContent, 'Connected', 'conn-pill text');
+      assertEq(dom.elements.get('conn-pill').hidden, false, 'pill visible');
+      assertEq(dom.elements.get('connect').hidden, true, 'connect button hidden');
+      assertEq(dom.elements.get('connect-section').hidden, true, 'connect section hidden');
       if (dom.elements.get('shutter').disabled) throw new Error('shutter disabled');
       assertEq(cam.dd11.writeCalls.length >= 1, true, 'dd11 push');
     }],
@@ -126,8 +128,9 @@ export async function main() {
       const watchId = [...geo.watchers.keys()][0];
       cam.device.emitDisconnected();
       assertEq(geo.cleared.includes(watchId), true, 'watch cleared');
-      assertEq(dom.elements.get('conn-status').textContent, 'Disconnected', 'conn-status');
-      if (dom.elements.get('conn-status').classList.contains('live')) throw new Error('live class still set');
+      assertEq(dom.elements.get('connect-section').hidden, false, 'connect section back');
+      assertEq(dom.elements.get('connect').hidden, false, 'connect button back');
+      assertEq(dom.elements.get('conn-pill').hidden, true, 'pill hidden');
     }],
   ];
 
