@@ -17,6 +17,7 @@ export class FakeCharacteristic {
   }
   startNotifications() { this.notifying = true; return Promise.resolve(); }
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
+  removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] ?? []).filter(f => f !== fn); }
   dispatchChange(bytes) {
     const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer;
     for (const fn of this.listeners['characteristicvaluechanged'] ?? []) fn({ target: { value: { buffer: buf } } });

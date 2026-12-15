@@ -6,6 +6,8 @@
 <title>Sony a6400 API reference</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
+<!-- inline styles used for page-specific rules -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src 'self'">
 <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
 <style>
   body { margin: 0; background: #ffffff; color: #1a1c1e; font-family: "Chivo Mono", ui-monospace, monospace; }
@@ -96,8 +98,18 @@ async function renderCatalogue() {
     const names = Object.keys(methods);
     if (!names.length) continue;
     const sec = document.createElement('section');
-    sec.innerHTML = `<h2>${path} <span style="color:#5a5e63;font-weight:400">(${names.length} methods)</span></h2>
-      <p class="svc-desc">${SVC_DESC[path] || ''}</p>`;
+    const h2 = document.createElement('h2');
+    h2.textContent = path + ' ';
+    const count = document.createElement('span');
+    count.style.color = '#5a5e63';
+    count.style.fontWeight = '400';
+    count.textContent = `(${names.length} methods)`;
+    h2.appendChild(count);
+    sec.appendChild(h2);
+    const desc = document.createElement('p');
+    desc.className = 'svc-desc';
+    desc.textContent = SVC_DESC[path] || '';
+    sec.appendChild(desc);
     const list = document.createElement('div');
     list.className = 'methods';
     for (const name of names) {
@@ -105,15 +117,48 @@ async function renderCatalogue() {
       const det = document.createElement('details');
       det.className = 'method';
       det.dataset.name = name.toLowerCase();
-      let html = `<summary><span class="m-name">${name}</span><span class="m-group">${m.group || ''}</span><span class="m-summary">${m.summary || ''}</span></summary><div class="m-body">`;
-      if (m.source) html += `<p class="m-source">source: ${m.source}</p>`;
-      if (m.params) html += `<p class="m-params">params: ${m.params}</p>`;
-      if (m.examples) {
-        html += `<details class="ex req"><summary>Request</summary><pre>${JSON.stringify(m.examples.request, null, 2)}</pre></details>`;
-        html += `<details class="ex resp"><summary>Response</summary><pre>${JSON.stringify(m.examples.response, null, 2)}</pre></details>`;
+      const summary = document.createElement('summary');
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'm-name';
+      nameSpan.textContent = name;
+      summary.appendChild(nameSpan);
+      const groupSpan = document.createElement('span');
+      groupSpan.className = 'm-group';
+      groupSpan.textContent = m.group || '';
+      summary.appendChild(groupSpan);
+      const sumSpan = document.createElement('span');
+      sumSpan.className = 'm-summary';
+      sumSpan.textContent = m.summary || '';
+      summary.appendChild(sumSpan);
+      det.appendChild(summary);
+      const body = document.createElement('div');
+      body.className = 'm-body';
+      if (m.source) {
+        const src = document.createElement('p');
+        src.className = 'm-source';
+        src.textContent = 'source: ' + m.source;
+        body.appendChild(src);
       }
-      html += '</div>';
-      det.innerHTML = html;
+      if (m.params) {
+        const params = document.createElement('p');
+        params.className = 'm-params';
+        params.textContent = 'params: ' + m.params;
+        body.appendChild(params);
+      }
+      if (m.examples) {
+        for (const [kind, key] of [['req', 'request'], ['resp', 'response']]) {
+          const ex = document.createElement('details');
+          ex.className = 'ex ' + kind;
+          const exSum = document.createElement('summary');
+          exSum.textContent = kind === 'req' ? 'Request' : 'Response';
+          ex.appendChild(exSum);
+          const pre = document.createElement('pre');
+          pre.textContent = JSON.stringify(m.examples[key], null, 2);
+          ex.appendChild(pre);
+          body.appendChild(ex);
+        }
+      }
+      det.appendChild(body);
       list.appendChild(det);
     }
     sec.appendChild(list);

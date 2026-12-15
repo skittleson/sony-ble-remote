@@ -40,16 +40,12 @@ export function buildGeoPayload(lat, lon) {
   return payload;
 }
 
-export async function sendLocation(server, lat, lon) {
-  const service = await server.getPrimaryService(SVC_LOCATION);
-  const char = await service.getCharacteristic(CHAR_DD11);
-  await char.writeValueWithResponse(buildGeoPayload(lat, lon));
+export async function sendLocation(charDD11, lat, lon) {
+  await charDD11.writeValueWithResponse(buildGeoPayload(lat, lon));
 }
 
-export async function readLocationStatus(server) {
-  const service = await server.getPrimaryService(SVC_LOCATION);
-  const char = await service.getCharacteristic(CHAR_DD21);
-  const value = await char.readValue();
+export async function readLocationStatus(charDD21) {
+  const value = await charDD21.readValue();
   const bytes = new Uint8Array(value.buffer ?? value);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0').toUpperCase()).join('');
 }

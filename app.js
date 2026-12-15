@@ -1,4 +1,4 @@
-import { SVC_LOCATION, CHAR_DD01, CHAR_DD21, sendLocation, readLocationStatus } from './geo.js';
+import { SVC_LOCATION, CHAR_DD01, CHAR_DD11, CHAR_DD21, sendLocation, readLocationStatus } from './geo.js';
 
 const SVC_REMOTE = '8000ff00-ff00-ffff-ffff-ffffffffffff';
 const CHAR_FF01 = '0000ff01-0000-1000-8000-00805f9b34fb';
@@ -33,11 +33,17 @@ let charFF01 = null;
 let charFF02 = null;
 let charDD01 = null;
 let charDD21 = null;
+let charDD11 = null;
 let locWatchId = null;
 let isRecording = false;
 let recordPending = null;
 let locationDisabled = false;
 let connecting = false;
+let lastLat = null;
+let lastLon = null;
+let focusPressed = false;
+let afOnPressed = false;
+let attachedDevice = null;
 
 function log(msg) {
   const line = `${new Date().toISOString().slice(11, 23)}  ${msg}`;
@@ -86,6 +92,33 @@ function setConnected(on) {
   connPill.hidden = !on;
 }
 
+function onFF02(e) {
+  const d = new Uint8Array(e.target.value.buffer);
+  if (d.length < 3) { log('hex: ' + bufHex(d.buffer)); return; }
+  let msg;
+  if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; focusStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
+  else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; shutterStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
+  else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recStateEl.classList.toggle('live', isRecording); recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; recordBtn.classList.toggle('live', isRecording); recordBtn.disabled = false; clearTimeout(recordPending); recordPending = null; msg = isRecording ? 'Recording' : 'Stopped'; }
+  else { log('hex: ' + bufHex(d.buffer)); return; }
+  log(msg);
+}
+
+function onDD01(e) {
+  const d = new Uint8Array(e.target.value.buffer);
+  const key = Array.from(d).join(',');
+  if (key === '3,1,2,0') {
+    locationDisabled = true;
+    if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
+    locStatus.textContent = 'Location transfer is OFF on the camera. Enable it in the camera menu (Network / Setup → a Location / Location Information entry), then reconnect — the camera only reads this setting at connection time.';
+    log('Location transfer disabled on camera — GPS push paused');
+  } else if (key === '3,1,3,1') {
+    locationDisabled = false;
+    log('Location transfer available');
+  } else {
+    log('hex: ' + bufHex(d.buffer));
+  }
+}
+
 async function connectDevice(dev) {
   if (connecting) return;
   connecting = true;
@@ -99,57 +132,54 @@ async function connectDevice(dev) {
     const locSvc = await server.getPrimaryService(SVC_LOCATION);
     charDD01 = await locSvc.getCharacteristic(CHAR_DD01);
     charDD21 = await locSvc.getCharacteristic(CHAR_DD21);
+    charDD11 = await locSvc.getCharacteristic(CHAR_DD11);
 
-    device.addEventListener('gattserverdisconnected', () => {
-      log('Disconnected');
-      setConnected(false);
-      isRecording = false;
-      connecting = false;
-      locationDisabled = false;
-      recordBtn.textContent = 'Record';
-      if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
-    });
-
-    await charFF02.startNotifications();
-    charFF02.addEventListener('characteristicvaluechanged', (e) => {
-      const d = new Uint8Array(e.target.value.buffer);
-      if (d.length < 3) { log('hex: ' + bufHex(d.buffer)); return; }
-      let msg;
-      if (d[1] === 0x3F) { focusStateEl.textContent = d[2] === 0x20 ? 'Acquired' : 'Ready'; focusStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Focus acquired' : 'Ready'; }
-      else if (d[1] === 0xA0) { shutterStateEl.textContent = d[2] === 0x20 ? 'Fired' : 'Ready'; shutterStateEl.classList.toggle('live', d[2] === 0x20); msg = d[2] === 0x20 ? 'Shutter fired' : 'Ready'; }
-      else if (d[1] === 0xD5) { isRecording = d[2] === 0x20; recStateEl.textContent = isRecording ? 'Recording' : 'Stopped'; recStateEl.classList.toggle('live', isRecording); recordBtn.textContent = isRecording ? 'Stop recording' : 'Record'; recordBtn.classList.toggle('live', isRecording); recordBtn.disabled = false; clearTimeout(recordPending); recordPending = null; msg = isRecording ? 'Recording' : 'Stopped'; }
-      else { log('hex: ' + bufHex(d.buffer)); return; }
-      log(msg);
-    });
-
-    await charDD01.startNotifications();
-    charDD01.addEventListener('characteristicvaluechanged', (e) => {
-      const d = new Uint8Array(e.target.value.buffer);
-      const key = Array.from(d).join(',');
-      if (key === '3,1,2,0') {
-        locationDisabled = true;
-        locStatus.textContent = 'Location transfer is OFF on the camera. Enable it in the camera menu (Network / Setup → a Location / Location Information entry), then reconnect — the camera only reads this setting at connection time.';
-        log('Location transfer disabled on camera — GPS push paused');
-      } else if (key === '3,1,3,1') {
+    // Attach disconnect listener once per device object
+    if (attachedDevice !== dev) {
+      attachedDevice = dev;
+      dev.addEventListener('gattserverdisconnected', () => {
+        log('Disconnected');
+        setConnected(false);
+        isRecording = false;
+        connecting = false;
         locationDisabled = false;
-        log('Location transfer available');
-      } else {
-        log('hex: ' + bufHex(d.buffer));
-      }
-    });
+        recordBtn.textContent = 'Record';
+        if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
+        server = null; charFF01 = null; charFF02 = null; charDD01 = null; charDD21 = null; charDD11 = null;
+        device = null;
+      });
+    }
+
+    try {
+      await charFF02.startNotifications();
+    } catch (err) {
+      log('Status notifications unavailable: ' + err.message);
+    }
+    charFF02.removeEventListener('characteristicvaluechanged', onFF02);
+    charFF02.addEventListener('characteristicvaluechanged', onFF02);
+
+    try {
+      await charDD01.startNotifications();
+    } catch (err) {
+      log('Location notifications unavailable: ' + err.message);
+    }
+    charDD01.removeEventListener('characteristicvaluechanged', onDD01);
+    charDD01.addEventListener('characteristicvaluechanged', onDD01);
 
     const locState = await charDD21.readValue();
     locStateEl.textContent = 'Location state: ' + bufHex(locState.buffer);
     setConnected(true);
     try { localStorage.setItem('lastCamera', dev.name || dev.id || ''); } catch (e) {}
     startLocationWatch();
-    if (latInput.textContent && lonInput.textContent) {
+    if (lastLat !== null && lastLon !== null) {
       await pushLocationToCamera();
     } else {
       requestLocation().then((pos) => { if (pos) pushLocationToCamera(); });
     }
   } catch (err) {
     connecting = false;
+    try { if (device && device.gatt && device.gatt.connected) device.gatt.disconnect(); } catch (e) {}
+    server = null; charFF01 = null; charFF02 = null; charDD01 = null; charDD21 = null; charDD11 = null;
     throw err;
   }
 }
@@ -163,7 +193,7 @@ async function doConnect() {
   }
   if (!dev) {
     dev = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
+      filters: [{ namePrefix: 'ILCE' }],
       optionalServices: [SVC_REMOTE, SVC_LOCATION],
     });
   }
@@ -194,15 +224,19 @@ shutterBtn.addEventListener('click', async () => {
     }
   } catch (err) {
     log('Shutter error: ' + err.message);
+    try { await writeCmd([0x01,0x06]); } catch (e) {}
   } finally {
     shutterBtn.disabled = false;
   }
 });
 
 focusBtn.addEventListener('pointerdown', async () => {
+  focusPressed = true;
   try { await writeCmd([0x01,0x07]); } catch (err) { log('Focus error: ' + err.message); }
 });
 const focusRelease = async () => {
+  if (!focusPressed) return;
+  focusPressed = false;
   try {
     await writeCmd([0x01,0x08]);
     await new Promise(r => setTimeout(r, 100));
@@ -211,6 +245,7 @@ const focusRelease = async () => {
 };
 focusBtn.addEventListener('pointerup', focusRelease);
 focusBtn.addEventListener('pointerleave', focusRelease);
+focusBtn.addEventListener('pointercancel', focusRelease);
 
 recordBtn.addEventListener('click', async () => {
   if (recordBtn.disabled) return;
@@ -223,15 +258,25 @@ recordBtn.addEventListener('click', async () => {
     return;
   }
   clearTimeout(recordPending);
-  recordPending = setTimeout(() => { recordBtn.disabled = false; recordPending = null; }, 5000);
+  recordPending = setTimeout(() => {
+    recStateEl.textContent = 'Unknown';
+    recStateEl.classList.remove('live');
+    recordBtn.disabled = false; recordPending = null;
+  }, 5000);
 });
 
 afOnBtn.addEventListener('pointerdown', async () => {
+  afOnPressed = true;
   try { await writeCmd([0x01,0x15]); } catch (err) { log('AF-ON error: ' + err.message); }
 });
-afOnBtn.addEventListener('pointerup', async () => {
+const afOnRelease = async () => {
+  if (!afOnPressed) return;
+  afOnPressed = false;
   try { await writeCmd([0x01,0x14]); } catch (err) { log('AF-ON error: ' + err.message); }
-});
+};
+afOnBtn.addEventListener('pointerup', afOnRelease);
+afOnBtn.addEventListener('pointerleave', afOnRelease);
+afOnBtn.addEventListener('pointercancel', afOnRelease);
 
 zoomTeleBtn.addEventListener('click', async () => {
   try { await writeCmd([0x02,0x44,0x00]); } catch (err) { log('Zoom error: ' + err.message); }
@@ -257,18 +302,18 @@ disconnectBtn.addEventListener('click', () => {
 
 async function pushLocationToCamera() {
   if (locationDisabled) return;
-  const lat = parseFloat(latInput.textContent);
-  const lon = parseFloat(lonInput.textContent);
-  if (isNaN(lat) || isNaN(lon)) return;
+  if (lastLat === null || lastLon === null) return;
+  if (!charDD11 || !charDD21) return;
   try {
-    await sendLocation(server, lat, lon);
-    const hex = await readLocationStatus(server);
+    await sendLocation(charDD11, lastLat, lastLon);
+    const hex = await readLocationStatus(charDD21);
     locStatus.textContent = hex;
     locStateEl.textContent = 'Location state: ' + hex;
-    log('Location pushed: ' + lat + ', ' + lon);
+    log('Location pushed: ' + lastLat + ', ' + lastLon);
   } catch (err) {
     if (/0x9[01]|0x90|0x91/i.test(String(err.message))) {
       locationDisabled = true;
+      if (locWatchId !== null) { navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
       locStatus.textContent = 'Location transfer is OFF on the camera. Enable it in the camera menu (Network / Setup → a Location / Location Information entry), then reconnect — the camera only reads this setting at connection time.';
       log('Location push rejected: camera location setting is off — GPS push paused');
     } else {
@@ -282,6 +327,8 @@ function startLocationWatch() {
   locWatchId = navigator.geolocation.watchPosition((pos) => {
     const lat = pos.coords.latitude.toFixed(6);
     const lon = pos.coords.longitude.toFixed(6);
+    lastLat = pos.coords.latitude;
+    lastLon = pos.coords.longitude;
     if (lat !== latInput.textContent || lon !== lonInput.textContent) {
       latInput.textContent = lat;
       lonInput.textContent = lon;
@@ -297,6 +344,8 @@ function requestLocation() {
     if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        lastLat = pos.coords.latitude;
+        lastLon = pos.coords.longitude;
         latInput.textContent = pos.coords.latitude.toFixed(6);
         lonInput.textContent = pos.coords.longitude.toFixed(6);
         resolve({ lat: latInput.textContent, lon: lonInput.textContent });
