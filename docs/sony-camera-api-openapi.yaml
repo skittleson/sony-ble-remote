@@ -13,8 +13,14 @@ info:
     ## Transport
 
     While connected over Wi-Fi Direct the camera serves ScalarWebAPI (MExI-based) over
-    HTTPS at `https://192.168.122.1:8080` with a **self-signed certificate** — clients
-    must skip certificate verification (or pin the camera cert). Every call is a `POST`
+    **plain HTTP** at `http://192.168.122.1:8080` — there is no TLS and no certificate.
+    Sony's decompiled MExI client (`com/sony/mexi/webapi/Protocol.java`) defines the
+    scheme as `http` and uses bare `java.net.HttpURLConnection` with no SSL,
+    TrustManager, or certificate handling anywhere in the stack. A browser page on an
+    HTTPS origin reaching this HTTP endpoint must declare `targetAddressSpace: "local"`
+    (Chrome Local Network Access) to be exempt from mixed-content blocking; reading the
+    response additionally requires the camera to send `Access-Control-Allow-Origin`,
+    which stock firmware may not. Every call is a `POST`
     to `/sony/<service>` with a JSON body in Sony's JSON-RPC dialect:
 
         {"method": "actTakePicture", "params": [], "version": "1.0", "id": 1}
@@ -44,7 +50,7 @@ info:
        touch AF, F-number, shutter, ISO, exposure mode, white balance, program shift,
        storage info, liveview, interval rec, format storage, setCurrentTime, actPairing,
        notifySyncStatus, access point info).
-    3. The session is a cookie on the HTTPS connection (MExI Orb session cookie); send it
+    3. The session is a cookie on the HTTP connection (MExI Orb session cookie); send it
        back on subsequent requests. Many public camera APIs work without pairing, but
        liveview, recording and some event payloads may require it.
 
@@ -52,11 +58,15 @@ info:
     anywhere in the IEM source — sessions are established by the actEnableMethods +
     cookie flow above.
 
-    ## Liveview is out of band
+    ## Liveview is a JPEG flipbook over HTTP
 
-    `startLiveview` / `startLiveviewWithSize` return an **RTSP URL** (typically
-    `rtsp://192.168.122.1:8554/liveview`) consumed by a separate media pipeline; the
-    media plane is not part of this JSON API and is not documented here.
+    `startLiveview` / `startLiveviewWithSize` return a **URL** that serves a stream of
+    JPEG frames (SOI `FF D8` … EOI `FF D9` markers) over plain HTTP — it is a flipbook,
+    not RTSP video. The client reads successive frames and paints them; frame rate
+    depends on the camera and network. `stopLiveview` ends the stream. (An earlier
+    revision of this spec wrongly described the URL as `rtsp://…:8554/liveview`; the
+    decompiled MExI client and the expo-sony-camera project both confirm HTTP JPEG
+    frames, not RTSP.)
 
     ## Inference marks
 
@@ -66,8 +76,8 @@ info:
     authority.
 
 servers:
-  - url: https://192.168.122.1:8080
-    description: Sony a6400 Wi-Fi Direct AP
+  - url: http://192.168.122.1:8080
+    description: Sony a6400 Wi-Fi Direct AP (plain HTTP, no TLS)
 
 tags:
   - name: camera_control
@@ -103,7 +113,7 @@ paths:
         Dispatch camera methods (JSON-RPC envelope; catalogue in x-sony-methods).
       description: >-
         The camera service. `method` selects the call; `params` is positional.
-        269 camera methods are catalogued in `x-sony-methods` below with result
+        311 camera methods are catalogued in `x-sony-methods` below with result
         schemas and, for the key endpoints, examples.
       operationId: dispatch_camera
       tags: [camera_control, camera_status, camera_settings]
@@ -2599,8 +2609,8 @@ paths:
         startLiveview:
           group: camera_control
           summary: >-
-            Start the liveview stream. Result: RTSP URL (typically
-            rtsp://192.168.122.1:8554/liveview).
+            Start the liveview stream. Result: a URL serving a JPEG frame stream
+            (flipbook), not RTSP video.
           source: camera/v1_0/liveview/
           examples:
             request:
@@ -2620,8 +2630,8 @@ paths:
         startLiveviewWithSize:
           group: camera_control
           summary: >-
-            Start liveview at a specific size (param from getAvailableLiveviewSize). Result: RTSP
-            URL.
+            Start liveview at a specific size (param from getAvailableLiveviewSize).
+            Result: a URL serving a JPEG frame stream (flipbook).
           source: EnumWebApi.java (no dedicated callback class in decompiled source; handled via generic property dispatch or newer camera version)
           result: {}
           params: >-
