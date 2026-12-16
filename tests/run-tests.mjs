@@ -1,6 +1,15 @@
 import { main } from './e2e.test.mjs';
+import sceneTest from './scene.test.mjs';
+
+let passed = 0;
+let total = 0;
 try {
-  const { passed, total } = await main();
+  const e2e = await main();
+  passed += e2e.passed;
+  total += e2e.total;
+  await sceneTest();
+  passed++;
+  total++;
   console.log(`PASS ${passed}/${total}`);
   process.exit(0);
 } catch (e) {
