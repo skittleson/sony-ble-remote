@@ -82,7 +82,7 @@ Sony protocol; hop timings in the walkthrough are reconstructed from the app's
 **[Open the interactive 3D walkthrough →](https://skittleson.github.io/sony-ble-remote/viz.html)**
 (orbit the layers, click any hop to see its bytes)
 
-<img src="docs/viz/shutter-fire.svg" alt="One shutter press traveling from PWA UI down through Chrome Web Bluetooth, BlueZ and the BLE link to the a6400 RC service, with a status notify returning" width="260">
+<img src="docs/viz/shutter-fire.gif" alt="One shutter press traveling from PWA UI down through Chrome Web Bluetooth, BlueZ and the BLE link to the a6400 RC service, with a status notify returning">
 
 ## Quick start
 
