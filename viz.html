@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sony a6400 BLE Remote — shutter-fire flow</title>
+<link rel="stylesheet" href="./tokens.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<style>
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+    padding: var(--space-lg);
+  }
+  h1 { font-size: var(--text-title); font-weight: 800; letter-spacing: var(--tracking-display); }
+  .frame { max-width: 64rem; margin: 0 auto; }
+  .stage { display: grid; grid-template-columns: 1fr 20rem; gap: var(--space-md); }
+  @media (max-width: 60rem) { .stage { grid-template-columns: 1fr; } }
+  #viz-canvas {
+    width: 100%;
+    height: 32rem;
+    background: var(--color-paper);
+    border: var(--rule-hair) solid var(--color-ink-rule);
+    display: block;
+  }
+  #hop-panel {
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-ink-rule);
+    padding: var(--space-md);
+    font-size: var(--text-sm);
+    min-height: 4rem;
+  }
+  #hop-panel .hop-id { color: var(--color-accent-2); font-weight: 800; }
+  #hop-panel dl { margin: var(--space-xs) 0 0; }
+  #hop-panel dt { color: var(--color-muted); font-size: var(--text-xs); }
+  #hop-panel dd { margin: 0 0 var(--space-xs); }
+  #hop-list { list-style: none; margin: var(--space-md) 0 0; padding: 0; }
+  #hop-list li {
+    border-bottom: var(--rule-hair) solid var(--color-ink-rule);
+    padding: var(--space-xs) 0;
+    cursor: pointer;
+    font-size: var(--text-sm);
+  }
+  #hop-list li:hover { color: var(--color-accent-2); }
+  #hop-list .bytes { color: var(--color-muted); }
+  #play-btn {
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+    border: var(--rule-bar) solid var(--color-ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    padding: var(--space-xs) var(--space-md);
+    cursor: pointer;
+    margin: var(--space-xs) 0;
+  }
+  #play-btn:hover { filter: brightness(1.1); }
+  #reconstructed-badge {
+    display: none;
+    color: var(--color-muted);
+    border: var(--rule-hair) solid var(--color-ink-rule);
+    padding: 2px var(--space-xs);
+    font-size: var(--text-xs);
+    margin-left: var(--space-xs);
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <h1>Shutter-fire round trip</h1>
+  <p><button id="play-btn" type="button">Play</button><span id="reconstructed-badge">reconstructed timings</span></p>
+  <noscript>This page renders the shutter-fire hop list from viz/scene.json. JavaScript is off, so the 3D view is unavailable; the plain list below will not load without scripts.</noscript>
+  <div class="stage">
+    <canvas id="viz-canvas"></canvas>
+    <aside id="hop-panel">Click a hop in the list or a node in the 3D view.</aside>
+  </div>
+  <ul id="hop-list"></ul>
+</div>
+
+<script type="module">
+  import { loadScene, buildTimeline, layerIndex } from './viz/scene.mjs';
+
+  const hopListEl = document.getElementById('hop-list');
+  const hopPanelEl = document.getElementById('hop-panel');
+  const playBtnEl = document.getElementById('play-btn');
+  const canvasEl = document.getElementById('viz-canvas');
+  const badgeEl = document.getElementById('reconstructed-badge');
+
+  let scene = null;
+
+  function showHop(hop) {
+    hopPanelEl.innerHTML = '';
+    const id = document.createElement('div');
+    id.className = 'hop-id';
+    id.textContent = hop.id;
+    hopPanelEl.appendChild(id);
+    const dl = document.createElement('dl');
+    const rows = [
+      ['Layer boundary', `${hop.from} -> ${hop.to}`],
+      ['Bytes', hop.bytes],
+      ['Decoded', hop.decoded],
+      ['Note', hop.note || ''],
+    ];
+    for (const [label, value] of rows) {
+      if (!value) continue;
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    }
+    hopPanelEl.appendChild(dl);
+  }
+
+  function renderHopList() {
+    for (const hop of scene.hops) {
+      const li = document.createElement('li');
+      li.textContent = `${hop.id}  ${hop.from} -> ${hop.to}  `;
+      const bytes = document.createElement('span');
+      bytes.className = 'bytes';
+      bytes.textContent = `${hop.bytes}  ${hop.decoded}`;
+      li.appendChild(bytes);
+      li.addEventListener('click', () => showHop(hop));
+      hopListEl.appendChild(li);
+    }
+  }
+
+  async function initThree() {
+    const THREE = await import('three');
+    const layerMap = layerIndex(scene);
+    const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true });
+    const width = canvasEl.clientWidth || 640;
+    const height = canvasEl.clientHeight || 480;
+    renderer.setSize(width, height);
+    const sceneRoot = new THREE.Scene();
+    sceneRoot.background = new THREE.Color('#08090b');
+    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+    camera.position.set(6, 4, 8);
+    camera.lookAt(0, 0, 0);
+
+    // Simple orbit drag (no OrbitControls dependency).
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+    let theta = Math.atan2(camera.position.x, camera.position.z);
+    let phi = Math.acos(camera.position.y / camera.position.length());
+    const radius = camera.position.length();
+    function applyOrbit() {
+      camera.position.set(
+        radius * Math.sin(phi) * Math.sin(theta),
+        radius * Math.cos(phi),
+        radius * Math.sin(phi) * Math.cos(theta),
+      );
+      camera.lookAt(0, 0, 0);
+    }
+    canvasEl.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      theta -= (e.clientX - lastX) * 0.01;
+      phi = Math.min(Math.PI - 0.1, Math.max(0.1, phi - (e.clientY - lastY) * 0.01));
+      lastX = e.clientX; lastY = e.clientY;
+      applyOrbit();
+    });
+
+    const layerCount = scene.layers.length;
+    const layerSpacing = 1.6;
+    // One stacked plane per layer: pwa on top, camera at the bottom.
+    const planeGeo = new THREE.PlaneGeometry(5, 3);
+    const pickables = [];
+    const hopAnchors = new Map();
+    scene.layers.forEach((layer, i) => {
+      const y = ((layerCount - 1) / 2 - i) * layerSpacing;
+      const plane = new THREE.Mesh(
+        planeGeo,
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#141619' : '#0e0f12', side: THREE.DoubleSide }),
+      );
+      plane.rotation.x = -Math.PI / 2;
+      plane.position.y = y;
+      sceneRoot.add(plane);
+
+      // One node per layer; write-path hops land on the target layer.
+      const node = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.4, 0.4),
+        new THREE.MeshBasicMaterial({ color: '#e6e8ea' }),
+      );
+      node.position.set(0, y, 0);
+      node.userData.layerId = layer.id;
+      sceneRoot.add(node);
+      pickables.push(node);
+    });
+
+    // Per-hop packet markers: writes red (#f53e39), notify muted.
+    const downHops = scene.hops.filter((h) => h.dir === 'down');
+    const upHops = scene.hops.filter((h) => h.dir === 'up');
+    downHops.forEach((hop, i) => {
+      const marker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 12, 12),
+        new THREE.MeshBasicMaterial({ color: '#f53e39' }),
+      );
+      marker.userData.hop = hop;
+      marker.position.set(2.2, ((layerCount - 1) / 2 - layerMap.get(hop.to)) * layerSpacing, 0);
+      sceneRoot.add(marker);
+      pickables.push(marker);
+      hopAnchors.set(hop.id, marker.position.clone());
+    });
+    upHops.forEach((hop, i) => {
+      const marker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 12, 12),
+        new THREE.MeshBasicMaterial({ color: '#aeb1b6' }),
+      );
+      marker.userData.hop = hop;
+      marker.position.set(-2.2, ((layerCount - 1) / 2 - layerMap.get(hop.to)) * layerSpacing, 0);
+      sceneRoot.add(marker);
+      pickables.push(marker);
+      hopAnchors.set(hop.id, marker.position.clone());
+    });
+
+    // Connectors between consecutive hops of the same direction.
+    function connector(a, b, color) {
+      if (!a || !b) return;
+      const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+      sceneRoot.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color })));
+    }
+    for (let i = 1; i < downHops.length; i++) connector(hopAnchors.get(downHops[i - 1].id), hopAnchors.get(downHops[i].id), '#c20000');
+    for (let i = 1; i < upHops.length; i++) connector(hopAnchors.get(upHops[i - 1].id), hopAnchors.get(upHops[i].id), '#aeb1b6');
+
+    // Raycast click -> hop panel.
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    canvasEl.addEventListener('click', (e) => {
+      const rect = canvasEl.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObjects(pickables, false)[0];
+      if (hit && hit.object.userData.hop) showHop(hit.object.userData.hop);
+    });
+
+    // Play: animate a red marker through hops in effective-time order.
+    const timeline = buildTimeline(scene.hops);
+    const packet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 12, 12),
+      new THREE.MeshBasicMaterial({ color: '#f53e39' }),
+    );
+    packet.visible = false;
+    sceneRoot.add(packet);
+    let playing = false;
+    let startMs = 0;
+    function animate(t) {
+      if (playing) {
+        const elapsed = performance.now() - startMs;
+        let idx = -1;
+        for (let i = 0; i < timeline.length; i++) {
+          if (timeline[i].effectiveMs <= elapsed) idx = i;
+        }
+        if (idx >= 0) {
+          const hop = timeline[idx];
+          const anchor = hopAnchors.get(hop.id);
+          if (anchor) packet.position.copy(anchor);
+          packet.visible = true;
+          showHop(hop);
+        }
+        if (elapsed > timeline[timeline.length - 1].effectiveMs + 400) {
+          playing = false;
+          playBtnEl.textContent = 'Play';
+          packet.visible = false;
+        }
+      }
+      renderer.render(sceneRoot, camera);
+      requestAnimationFrame(animate);
+    }
+    playBtnEl.addEventListener('click', () => {
+      playing = !playing;
+      playBtnEl.textContent = playing ? 'Pause' : 'Play';
+      if (playing) startMs = performance.now();
+    });
+    requestAnimationFrame(animate);
+  }
+
+  try {
+    scene = await loadScene();
+  } catch (e) {
+    hopPanelEl.textContent = `Could not load viz/scene.json: ${e.message}`;
+    throw e;
+  }
+
+  renderHopList();
+  if (scene.source === 'reconstructed') badgeEl.style.display = 'inline-block';
+
+  try {
+    await initThree();
+  } catch (e) {
+    canvasEl.style.display = 'none';
+    hopPanelEl.textContent = `3D view unavailable (${e.message}); use the hop list below.`;
+  }
+</script>
+</body>
+</html>
