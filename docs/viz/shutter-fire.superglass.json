@@ -1,0 +1,251 @@
+{
+  "format": "superglass",
+  "version": 1,
+  "id": "d_kuvhncke",
+  "name": "shutter-fire",
+  "settings": {
+    "background": "#08090b",
+    "layerSpacing": 240,
+    "showLayerPlanes": true,
+    "showGrid": true,
+    "showShadows": false,
+    "gridSize": 20,
+    "snapToGrid": true,
+    "labelMode": "flat",
+    "shapeTheme": "tiles",
+    "sim": { "speed": 1, "maxPackets": 400, "seed": 1, "showCounters": false }
+  },
+  "layers": [
+    { "id": "l2", "name": "a6400 RC service", "visible": true, "locked": false, "color": "#2fc5a0" },
+    { "id": "l3", "name": "BLE link", "visible": true, "locked": false, "color": "#f6a23c" },
+    { "id": "l4", "name": "BlueZ + D-Bus", "visible": true, "locked": false, "color": "#e0669b" },
+    { "id": "l5", "name": "Chrome Web Bluetooth", "visible": true, "locked": false, "color": "#9a7df2" },
+    { "id": "l6", "name": "PWA UI", "visible": true, "locked": false, "color": "#7ec242" }
+  ],
+  "groundLayerId": "l6",
+  "views": [],
+  "nodes": {
+    "n1": {
+      "id": "n1",
+      "layerId": "l6",
+      "kind": "box",
+      "label": "PWA UI",
+      "position": { "x": 0, "z": -400 },
+      "lift": 0,
+      "size": { "width": 160, "depth": 80, "height": 28 },
+      "rotation": 0,
+      "style": {
+        "fill": "#dfe5ee",
+        "stroke": "auto",
+        "strokeWidth": 2,
+        "textColor": "auto",
+        "fontSize": 15,
+        "bold": true,
+        "italic": false,
+        "opacity": 1
+      }
+    },
+    "n2": {
+      "id": "n2",
+      "layerId": "l5",
+      "kind": "box",
+      "label": "Chrome Web Bluetooth",
+      "position": { "x": 0, "z": -200 },
+      "lift": 0,
+      "size": { "width": 160, "depth": 80, "height": 28 },
+      "rotation": 0,
+      "style": {
+        "fill": "#dfe5ee",
+        "stroke": "auto",
+        "strokeWidth": 2,
+        "textColor": "auto",
+        "fontSize": 15,
+        "bold": true,
+        "italic": false,
+        "opacity": 1
+      }
+    },
+    "n3": {
+      "id": "n3",
+      "layerId": "l4",
+      "kind": "box",
+      "label": "BlueZ + D-Bus",
+      "position": { "x": 0, "z": 0 },
+      "lift": 0,
+      "size": { "width": 160, "depth": 80, "height": 28 },
+      "rotation": 0,
+      "style": {
+        "fill": "#dfe5ee",
+        "stroke": "auto",
+        "strokeWidth": 2,
+        "textColor": "auto",
+        "fontSize": 15,
+        "bold": true,
+        "italic": false,
+        "opacity": 1
+      }
+    },
+    "n4": {
+      "id": "n4",
+      "layerId": "l3",
+      "kind": "box",
+      "label": "BLE link",
+      "position": { "x": 0, "z": 200 },
+      "lift": 0,
+      "size": { "width": 160, "depth": 80, "height": 28 },
+      "rotation": 0,
+      "style": {
+        "fill": "#dfe5ee",
+        "stroke": "auto",
+        "strokeWidth": 2,
+        "textColor": "auto",
+        "fontSize": 15,
+        "bold": true,
+        "italic": false,
+        "opacity": 1
+      }
+    },
+    "n5": {
+      "id": "n5",
+      "layerId": "l2",
+      "kind": "box",
+      "label": "a6400 RC service",
+      "position": { "x": 0, "z": 400 },
+      "lift": 0,
+      "size": { "width": 160, "depth": 80, "height": 28 },
+      "rotation": 0,
+      "style": {
+        "fill": "#dfe5ee",
+        "stroke": "auto",
+        "strokeWidth": 2,
+        "textColor": "auto",
+        "fontSize": 15,
+        "bold": true,
+        "italic": false,
+        "opacity": 1
+      }
+    }
+  },
+  "edges": {
+    "e1": {
+      "id": "e1",
+      "source": { "nodeId": "n1", "side": "auto" },
+      "target": { "nodeId": "n2", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "0107 RC write: half-press",
+      "style": {
+        "color": "#f53e39",
+        "width": 2.5,
+        "dash": "solid",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    },
+    "e2": {
+      "id": "e2",
+      "source": { "nodeId": "n2", "side": "auto" },
+      "target": { "nodeId": "n3", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "0107 RC write: half-press",
+      "style": {
+        "color": "#f53e39",
+        "width": 2.5,
+        "dash": "solid",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    },
+    "e3": {
+      "id": "e3",
+      "source": { "nodeId": "n3", "side": "auto" },
+      "target": { "nodeId": "n4", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "0107 RC write: half-press",
+      "style": {
+        "color": "#f53e39",
+        "width": 2.5,
+        "dash": "solid",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    },
+    "e4": {
+      "id": "e4",
+      "source": { "nodeId": "n4", "side": "auto" },
+      "target": { "nodeId": "n5", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "0107 RC write: half-press",
+      "style": {
+        "color": "#f53e39",
+        "width": 2.5,
+        "dash": "solid",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    },
+    "e5": {
+      "id": "e5",
+      "source": { "nodeId": "n5", "side": "auto" },
+      "target": { "nodeId": "n4", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "02A020 status: shutter fired",
+      "style": {
+        "color": "#8a94a6",
+        "width": 2.5,
+        "dash": "dashed",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    },
+    "e6": {
+      "id": "e6",
+      "source": { "nodeId": "n4", "side": "auto" },
+      "target": { "nodeId": "n3", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "02A020 status: shutter fired",
+      "style": {
+        "color": "#8a94a6",
+        "width": 2.5,
+        "dash": "dashed",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    },
+    "e7": {
+      "id": "e7",
+      "source": { "nodeId": "n3", "side": "auto" },
+      "target": { "nodeId": "n2", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "02A020 status: shutter fired",
+      "style": {
+        "color": "#8a94a6",
+        "width": 2.5,
+        "dash": "dashed",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    },
+    "e8": {
+      "id": "e8",
+      "source": { "nodeId": "n2", "side": "auto" },
+      "target": { "nodeId": "n1", "side": "auto" },
+      "routing": "orthogonal",
+      "label": "02A020 status: shutter fired",
+      "style": {
+        "color": "#8a94a6",
+        "width": 2.5,
+        "dash": "dashed",
+        "arrowStart": "none",
+        "arrowEnd": "arrow",
+        "opacity": 1
+      }
+    }
+  }
+}
