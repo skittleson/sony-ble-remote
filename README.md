@@ -75,8 +75,9 @@ Install. Installable PWA; the app shell is cached offline.
 ## How a single shutter press reaches the camera
 
 One tap on "Fire shutter" sends four writes down through four software layers
-and a status notify back up — no bridge, no USB, no app. Each hop is captured
-from the real Sony protocol.
+and a status notify back up — no bridge, no USB, no app. The bytes are the real
+Sony protocol; hop timings in the walkthrough are reconstructed from the app's
+300 ms spacing.
 
 **[Open the interactive 3D walkthrough →](https://skittleson.github.io/sony-ble-remote/viz.html)**
 (orbit the layers, click any hop to see its bytes)

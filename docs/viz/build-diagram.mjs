@@ -84,7 +84,7 @@ for (const hop of writeHops) {
 for (const hop of writeTargets.values()) {
   const fromLabel = layerMap.get(hop.from);
   const toLabel = layerMap.get(hop.to);
-  const label = `${hop.bytes} ${hop.decoded}`;
+  const label = "01 07 / 09 / 08 / 06 (4 writes)";
   run(`${SG} connect docs/viz/shutter-fire.superglass.json "${fromLabel}" "${toLabel}" --label "${label}" --color "#f53e39"`);
 }
 

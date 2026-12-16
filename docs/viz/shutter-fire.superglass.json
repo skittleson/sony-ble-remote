@@ -1,7 +1,7 @@
 {
   "format": "superglass",
   "version": 1,
-  "id": "d_kuvhncke",
+  "id": "d_3d9xwwfj",
   "name": "shutter-fire",
   "settings": {
     "background": "#08090b",
@@ -132,7 +132,7 @@
       "source": { "nodeId": "n1", "side": "auto" },
       "target": { "nodeId": "n2", "side": "auto" },
       "routing": "orthogonal",
-      "label": "0107 RC write: half-press",
+      "label": "01 07 / 09 / 08 / 06 (4 writes)",
       "style": {
         "color": "#f53e39",
         "width": 2.5,
@@ -147,7 +147,7 @@
       "source": { "nodeId": "n2", "side": "auto" },
       "target": { "nodeId": "n3", "side": "auto" },
       "routing": "orthogonal",
-      "label": "0107 RC write: half-press",
+      "label": "01 07 / 09 / 08 / 06 (4 writes)",
       "style": {
         "color": "#f53e39",
         "width": 2.5,
@@ -162,7 +162,7 @@
       "source": { "nodeId": "n3", "side": "auto" },
       "target": { "nodeId": "n4", "side": "auto" },
       "routing": "orthogonal",
-      "label": "0107 RC write: half-press",
+      "label": "01 07 / 09 / 08 / 06 (4 writes)",
       "style": {
         "color": "#f53e39",
         "width": 2.5,
@@ -177,7 +177,7 @@
       "source": { "nodeId": "n4", "side": "auto" },
       "target": { "nodeId": "n5", "side": "auto" },
       "routing": "orthogonal",
-      "label": "0107 RC write: half-press",
+      "label": "01 07 / 09 / 08 / 06 (4 writes)",
       "style": {
         "color": "#f53e39",
         "width": 2.5,
