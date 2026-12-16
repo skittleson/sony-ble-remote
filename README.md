@@ -24,6 +24,7 @@ build step, and no dependencies; the whole app is readable ES modules.
 ## Contents
 
 - [What it does](#what-it-does)
+- [How a single shutter press reaches the camera](#how-a-single-shutter-press-reaches-the-camera)
 - [Quick start](#quick-start)
 - [Examples](#examples)
 - [Troubleshooting](#troubleshooting)
@@ -70,6 +71,17 @@ Install. Installable PWA; the app shell is cached offline.
 </table>
 
 <img src="docs/screenshots/mobile.png" alt="SONY Alpha Remote on mobile" width="300">
+
+## How a single shutter press reaches the camera
+
+One tap on "Fire shutter" sends four writes down through four software layers
+and a status notify back up — no bridge, no USB, no app. Each hop is captured
+from the real Sony protocol.
+
+**[Open the interactive 3D walkthrough →](https://skittleson.github.io/sony-ble-remote/viz.html)**
+(orbit the layers, click any hop to see its bytes)
+
+<img src="docs/viz/shutter-fire.svg" alt="One shutter press traveling from PWA UI down through Chrome Web Bluetooth, BlueZ and the BLE link to the a6400 RC service, with a status notify returning" width="260">
 
 ## Quick start
 
@@ -277,6 +289,8 @@ lives in `docs/`, viewable in the browser via the API reference footer link
 | `docs.html` | Swagger UI viewer for the OpenAPI spec. |
 | `docs/sony-camera-api-openapi.yaml` | OpenAPI 3.0.3 reference for the Wi-Fi ScalarWebAPI. |
 | `tests/` | Zero-dependency e2e suite. Mocks the camera so the control surface is testable without hardware (`node tests/run-tests.mjs`). |
+| `viz.html` + `viz/` | Interactive 3D walkthrough of one shutter press (three.js from CDN; `viz/scene.json` holds the captured hops). |
+| `docs/viz/` | Superglass source (`shutter-fire.superglass.json`), exported hero SVG, and the capture pipeline under `docs/viz/capture/`. |
 
 ## References
 
