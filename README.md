@@ -84,6 +84,8 @@ Sony protocol; hop timings in the walkthrough are reconstructed from the app's
 
 <img src="docs/viz/shutter-fire.gif" alt="One shutter press traveling from PWA UI down through Chrome Web Bluetooth, BlueZ and the BLE link to the a6400 RC service, with a status notify returning">
 
+**[Spin the 3D model →](docs/viz/shutter-fire.glb)** (GitHub's built-in viewer — drag to orbit, scroll to zoom)
+
 ## Quick start
 
 1. Turn the camera on. In the camera menu, set Network → Send to Smartphone →

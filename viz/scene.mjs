@@ -36,3 +36,27 @@ export function layerIndex(scene) {
   scene.layers.forEach((layer, i) => map.set(layer.id, i));
   return map;
 }
+
+// Superglass GLB node-name -> layer id map (partial, case-insensitive match).
+export const LAYER_NODE_NAMES = {
+  pwa: 'PWA UI',
+  chrome: 'Chrome Web Bluetooth',
+  bluez: 'BlueZ + D-Bus',
+  ble: 'BLE link',
+  camera: 'a6400 RC service',
+};
+
+// Resolve a GLB node/mesh name to a layer id via LAYER_NODE_NAMES. Matching
+// is partial (contains), case-insensitive. Longer names win so connector nodes
+// (e.g. "PWA UI to Chrome Web Bluetooth") resolve to their target layer, not a
+// contained source layer. Returns null when nothing matches.
+export function matchLayerId(name, map = LAYER_NODE_NAMES) {
+  const needle = String(name || '').toLowerCase();
+  let best = null;
+  for (const [id, layerName] of Object.entries(map)) {
+    if (needle.includes(layerName.toLowerCase())) {
+      if (!best || layerName.length > map[best].length) best = id;
+    }
+  }
+  return best;
+}

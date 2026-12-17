@@ -8,7 +8,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
   }
 }
 </script>
@@ -86,7 +87,7 @@
 </div>
 
 <script type="module">
-  import { loadScene, buildTimeline, layerIndex } from './viz/scene.mjs';
+  import { loadScene, buildTimeline, layerIndex, matchLayerId } from './viz/scene.mjs';
 
   const hopListEl = document.getElementById('hop-list');
   const hopPanelEl = document.getElementById('hop-panel');
@@ -140,26 +141,44 @@
     const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true });
     const width = canvasEl.clientWidth || 640;
     const height = canvasEl.clientHeight || 480;
-    renderer.setSize(width, height);
+    // updateStyle=false: the canvas element keeps its CSS width:100% sizing, so
+    // the renderer only sets the drawing buffer and never forces inline px sizes.
+    renderer.setSize(width, height, false);
+    function resizeRenderer() {
+      const w = canvasEl.clientWidth;
+      const h = canvasEl.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resizeRenderer);
     const sceneRoot = new THREE.Scene();
     sceneRoot.background = new THREE.Color('#08090b');
+    // Plain lighting for the GLB's non-unlit PBR materials (no glow/blur).
+    sceneRoot.add(new THREE.AmbientLight('#ffffff', 0.6));
+    const keyLight = new THREE.DirectionalLight('#ffffff', 0.8);
+    keyLight.position.set(4, 8, 6);
+    sceneRoot.add(keyLight);
     const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
     camera.position.set(6, 4, 8);
     camera.lookAt(0, 0, 0);
 
-    // Simple orbit drag (no OrbitControls dependency).
+    // Simple orbit drag (no OrbitControls dependency). orbitTarget is the orbit
+    // center: the GLB bounding-box center once framed, or the origin for fallback.
     let dragging = false;
     let lastX = 0, lastY = 0;
+    const orbitTarget = new THREE.Vector3(0, 0, 0);
     let theta = Math.atan2(camera.position.x, camera.position.z);
     let phi = Math.acos(camera.position.y / camera.position.length());
-    const radius = camera.position.length();
+    let radius = camera.position.length();
     function applyOrbit() {
       camera.position.set(
-        radius * Math.sin(phi) * Math.sin(theta),
-        radius * Math.cos(phi),
-        radius * Math.sin(phi) * Math.cos(theta),
+        orbitTarget.x + radius * Math.sin(phi) * Math.sin(theta),
+        orbitTarget.y + radius * Math.cos(phi),
+        orbitTarget.z + radius * Math.sin(phi) * Math.cos(theta),
       );
-      camera.lookAt(0, 0, 0);
+      camera.lookAt(orbitTarget);
     }
     canvasEl.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
     window.addEventListener('pointerup', () => { dragging = false; });
@@ -173,80 +192,146 @@
 
     const layerCount = scene.layers.length;
     const layerSpacing = 1.6;
-    // One stacked plane per layer: pwa on top, camera at the bottom.
-    const planeGeo = new THREE.PlaneGeometry(5, 3);
-    const pickables = [];
-    const hopAnchors = new Map();
-    scene.layers.forEach((layer, i) => {
-      const y = ((layerCount - 1) / 2 - i) * layerSpacing;
-      const plane = new THREE.Mesh(
-        planeGeo,
-        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#141619' : '#0e0f12', side: THREE.DoubleSide }),
-      );
-      plane.rotation.x = -Math.PI / 2;
-      plane.position.y = y;
-      sceneRoot.add(plane);
-
-      // One node per layer; write-path hops land on the target layer.
-      const node = new THREE.Mesh(
-        new THREE.BoxGeometry(0.4, 0.4, 0.4),
-        new THREE.MeshBasicMaterial({ color: '#e6e8ea' }),
-      );
-      node.position.set(0, y, 0);
-      node.userData.layerId = layer.id;
-      sceneRoot.add(node);
-      pickables.push(node);
-    });
-
-    // Per-hop packet markers: writes red (#f53e39), notify muted.
-    const downHops = scene.hops.filter((h) => h.dir === 'down');
-    const upHops = scene.hops.filter((h) => h.dir === 'up');
-    downHops.forEach((hop, i) => {
-      const marker = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 12, 12),
-        new THREE.MeshBasicMaterial({ color: '#f53e39' }),
-      );
-      marker.userData.hop = hop;
-      marker.position.set(2.2, ((layerCount - 1) / 2 - layerMap.get(hop.to)) * layerSpacing, 0);
-      sceneRoot.add(marker);
-      pickables.push(marker);
-      hopAnchors.set(hop.id, marker.position.clone());
-    });
-    upHops.forEach((hop, i) => {
-      const marker = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 12, 12),
-        new THREE.MeshBasicMaterial({ color: '#aeb1b6' }),
-      );
-      marker.userData.hop = hop;
-      marker.position.set(-2.2, ((layerCount - 1) / 2 - layerMap.get(hop.to)) * layerSpacing, 0);
-      sceneRoot.add(marker);
-      pickables.push(marker);
-      hopAnchors.set(hop.id, marker.position.clone());
-    });
-
-    // Connectors between consecutive hops of the same direction.
-    function connector(a, b, color) {
-      if (!a || !b) return;
-      const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
-      sceneRoot.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color })));
+    // Superglass GLB: load, add to scene, frame with the camera, and map node
+    // names -> layer ids via LAYER_NODE_NAMES for pick + animation anchors.
+    let glb = null;
+    try {
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      glb = await new GLTFLoader().loadAsync('./docs/viz/shutter-fire.glb');
+      sceneRoot.add(glb.scene);
+    } catch (e) {
+      glb = null; // GLB missing or broken: fall back to the hand-built scene below.
     }
-    for (let i = 1; i < downHops.length; i++) connector(hopAnchors.get(downHops[i - 1].id), hopAnchors.get(downHops[i].id), '#c20000');
-    for (let i = 1; i < upHops.length; i++) connector(hopAnchors.get(upHops[i - 1].id), hopAnchors.get(upHops[i].id), '#aeb1b6');
 
-    // Raycast click -> hop panel.
+    const pickables = [];
+    const layerAnchors = new Map();
+    const hopAnchors = new Map();
+    if (glb) {
+      glb.scene.traverse((obj) => {
+        if (!obj.isMesh) return;
+        pickables.push(obj);
+        const layerId = matchLayerId(obj.name);
+        if (layerId && !layerAnchors.has(layerId)) {
+          const box = new THREE.Box3().setFromObject(obj);
+          layerAnchors.set(layerId, box.getCenter(new THREE.Vector3()));
+        }
+      });
+      // Frame the whole GLB: project the bounding box's half-extents onto the
+      // view's right and up axes and fit both half-fov cones, so wide slab stacks
+      // never clip on narrow (portrait) viewports. Camera centers on the box.
+      const box = new THREE.Box3().setFromObject(glb.scene);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const viewDir = new THREE.Vector3(0.6, 0.35, 0.75).normalize();
+      const up = new THREE.Vector3().crossVectors(viewDir, new THREE.Vector3(0, 1, 0)).normalize();
+      const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), viewDir).normalize();
+      const halfHeight = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
+      const halfWidth = (Math.abs(right.x) * size.x + Math.abs(right.y) * size.y + Math.abs(right.z) * size.z) / 2;
+      const fovV = camera.fov * Math.PI / 180;
+      const halfV = Math.tan(fovV / 2);
+      const halfH = halfV * camera.aspect;
+      const dist = 1.25 * Math.max(halfHeight / halfV, halfWidth / halfH) || 5;
+      radius = dist; // orbit distance must track the fit, not the initial camera radius
+      camera.position.copy(center).add(new THREE.Vector3(0.6, 0.35, 0.75).normalize().multiplyScalar(dist));
+      orbitTarget.copy(center);
+      theta = Math.atan2(camera.position.x - center.x, camera.position.z - center.z);
+      phi = Math.acos(Math.min(1, (camera.position.y - center.y) / dist));
+      applyOrbit();
+    } else {
+      // Fallback: the original hand-built stacked-plane scene, used only when
+      // the GLB is missing or fails to load, so viz.html never breaks.
+      const planeGeo = new THREE.PlaneGeometry(5, 3);
+      scene.layers.forEach((layer, i) => {
+        const y = ((layerCount - 1) / 2 - i) * layerSpacing;
+        const plane = new THREE.Mesh(
+          planeGeo,
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#141619' : '#0e0f12', side: THREE.DoubleSide }),
+        );
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.y = y;
+        sceneRoot.add(plane);
+
+        // One node per layer; write-path hops land on the target layer.
+        const node = new THREE.Mesh(
+          new THREE.BoxGeometry(0.4, 0.4, 0.4),
+          new THREE.MeshBasicMaterial({ color: '#e6e8ea' }),
+        );
+        node.position.set(0, y, 0);
+        node.userData.layerId = layer.id;
+        sceneRoot.add(node);
+        pickables.push(node);
+      });
+
+      // Per-hop packet markers: writes red (#f53e39), notify muted.
+      const downHops = scene.hops.filter((h) => h.dir === 'down');
+      const upHops = scene.hops.filter((h) => h.dir === 'up');
+      downHops.forEach((hop, i) => {
+        const marker = new THREE.Mesh(
+          new THREE.SphereGeometry(0.12, 12, 12),
+          new THREE.MeshBasicMaterial({ color: '#f53e39' }),
+        );
+        marker.userData.hop = hop;
+        marker.position.set(2.2, ((layerCount - 1) / 2 - layerMap.get(hop.to)) * layerSpacing, 0);
+        sceneRoot.add(marker);
+        pickables.push(marker);
+        hopAnchors.set(hop.id, marker.position.clone());
+      });
+      upHops.forEach((hop, i) => {
+        const marker = new THREE.Mesh(
+          new THREE.SphereGeometry(0.12, 12, 12),
+          new THREE.MeshBasicMaterial({ color: '#aeb1b6' }),
+        );
+        marker.userData.hop = hop;
+        marker.position.set(-2.2, ((layerCount - 1) / 2 - layerMap.get(hop.to)) * layerSpacing, 0);
+        sceneRoot.add(marker);
+        pickables.push(marker);
+        hopAnchors.set(hop.id, marker.position.clone());
+      });
+
+      // Connectors between consecutive hops of the same direction.
+      function connector(a, b, color) {
+        if (!a || !b) return;
+        const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+        sceneRoot.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color })));
+      }
+      for (let i = 1; i < downHops.length; i++) connector(hopAnchors.get(downHops[i - 1].id), hopAnchors.get(downHops[i].id), '#c20000');
+      for (let i = 1; i < upHops.length; i++) connector(hopAnchors.get(upHops[i - 1].id), hopAnchors.get(upHops[i].id), '#aeb1b6');
+    }
+
+    // Click/raycast -> hop panel. GLB meshes map via node-name match
+    // (LAYER_NODE_NAMES); unmatched meshes fall back to nearest layer order.
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    function showLayerHops(layerId) {
+      const hops = scene.hops.filter((h) => h.to === layerId);
+      showHop(hops.length ? hops[0] : scene.hops[0]);
+    }
     canvasEl.addEventListener('click', (e) => {
       const rect = canvasEl.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hit = raycaster.intersectObjects(pickables, false)[0];
-      if (hit && hit.object.userData.hop) showHop(hit.object.userData.hop);
+      if (!hit) return;
+      if (hit.object.userData.hop) return showHop(hit.object.userData.hop);
+      const layerId = matchLayerId(hit.object.name);
+      if (layerId) return showLayerHops(layerId);
+      // No layer mapping: select by nearest layer plane order.
+      const hitY = hit.object.getWorldPosition(new THREE.Vector3()).y;
+      let nearest = null;
+      let nearestDist = Infinity;
+      for (const [id, pos] of layerAnchors) {
+        const d = Math.abs(pos.y - hitY);
+        if (d < nearestDist) { nearestDist = d; nearest = id; }
+      }
+      if (nearest) showLayerHops(nearest);
     });
 
-    // Play: animate a red marker through hops in effective-time order.
+    // Play: animate a solid red (#f53e39) sphere along the hop sequence, at the
+    // layer node positions found in the GLB. Reconstructed (null tMs) timings
+    // keep their 300 ms spacing + reconstructed badge.
     const timeline = buildTimeline(scene.hops);
+    if (scene.source === 'reconstructed') badgeEl.style.display = 'inline-block';
     const packet = new THREE.Mesh(
       new THREE.SphereGeometry(0.16, 12, 12),
       new THREE.MeshBasicMaterial({ color: '#f53e39' }),
@@ -264,7 +349,7 @@
         }
         if (idx >= 0) {
           const hop = timeline[idx];
-          const anchor = hopAnchors.get(hop.id);
+          const anchor = layerAnchors.get(hop.to) || hopAnchors.get(hop.id);
           if (anchor) packet.position.copy(anchor);
           packet.visible = true;
           showHop(hop);
@@ -294,7 +379,6 @@
   }
 
   renderHopList();
-  if (scene.source === 'reconstructed') badgeEl.style.display = 'inline-block';
 
   try {
     await initThree();
