@@ -1,0 +1,233 @@
+{
+  "action": "shutter-fire",
+  "source": "reconstructed",
+  "capturedAt": null,
+  "layers": [
+    {
+      "id": "pwa",
+      "name": "PWA UI"
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome Web Bluetooth"
+    },
+    {
+      "id": "bluez",
+      "name": "BlueZ + D-Bus"
+    },
+    {
+      "id": "ble",
+      "name": "BLE link"
+    },
+    {
+      "id": "camera",
+      "name": "a6400 RC service"
+    }
+  ],
+  "hops": [
+    {
+      "id": "w-0107-1",
+      "tMs": 0,
+      "dir": "down",
+      "from": "pwa",
+      "to": "chrome",
+      "bytes": "0107",
+      "decoded": "RC write: half-press",
+      "note": "att write 0107 across pwa->chrome"
+    },
+    {
+      "id": "w-0107-2",
+      "tMs": 0,
+      "dir": "down",
+      "from": "chrome",
+      "to": "bluez",
+      "bytes": "0107",
+      "decoded": "RC write: half-press",
+      "note": "att write 0107 across chrome->bluez"
+    },
+    {
+      "id": "w-0107-3",
+      "tMs": 0,
+      "dir": "down",
+      "from": "bluez",
+      "to": "ble",
+      "bytes": "0107",
+      "decoded": "RC write: half-press",
+      "note": "att write 0107 across bluez->ble"
+    },
+    {
+      "id": "w-0107-4",
+      "tMs": 0,
+      "dir": "down",
+      "from": "ble",
+      "to": "camera",
+      "bytes": "0107",
+      "decoded": "RC write: half-press",
+      "note": "att write 0107 across ble->camera"
+    },
+    {
+      "id": "w-0109-1",
+      "tMs": 300,
+      "dir": "down",
+      "from": "pwa",
+      "to": "chrome",
+      "bytes": "0109",
+      "decoded": "RC write: focus",
+      "note": "att write 0109 across pwa->chrome"
+    },
+    {
+      "id": "w-0109-2",
+      "tMs": 300,
+      "dir": "down",
+      "from": "chrome",
+      "to": "bluez",
+      "bytes": "0109",
+      "decoded": "RC write: focus",
+      "note": "att write 0109 across chrome->bluez"
+    },
+    {
+      "id": "w-0109-3",
+      "tMs": 300,
+      "dir": "down",
+      "from": "bluez",
+      "to": "ble",
+      "bytes": "0109",
+      "decoded": "RC write: focus",
+      "note": "att write 0109 across bluez->ble"
+    },
+    {
+      "id": "w-0109-4",
+      "tMs": 300,
+      "dir": "down",
+      "from": "ble",
+      "to": "camera",
+      "bytes": "0109",
+      "decoded": "RC write: focus",
+      "note": "att write 0109 across ble->camera"
+    },
+    {
+      "id": "w-0108-1",
+      "tMs": 600,
+      "dir": "down",
+      "from": "pwa",
+      "to": "chrome",
+      "bytes": "0108",
+      "decoded": "RC write: full-press",
+      "note": "att write 0108 across pwa->chrome"
+    },
+    {
+      "id": "w-0108-2",
+      "tMs": 600,
+      "dir": "down",
+      "from": "chrome",
+      "to": "bluez",
+      "bytes": "0108",
+      "decoded": "RC write: full-press",
+      "note": "att write 0108 across chrome->bluez"
+    },
+    {
+      "id": "w-0108-3",
+      "tMs": 600,
+      "dir": "down",
+      "from": "bluez",
+      "to": "ble",
+      "bytes": "0108",
+      "decoded": "RC write: full-press",
+      "note": "att write 0108 across bluez->ble"
+    },
+    {
+      "id": "w-0108-4",
+      "tMs": 600,
+      "dir": "down",
+      "from": "ble",
+      "to": "camera",
+      "bytes": "0108",
+      "decoded": "RC write: full-press",
+      "note": "att write 0108 across ble->camera"
+    },
+    {
+      "id": "w-0106-1",
+      "tMs": 900,
+      "dir": "down",
+      "from": "pwa",
+      "to": "chrome",
+      "bytes": "0106",
+      "decoded": "RC write: release",
+      "note": "att write 0106 across pwa->chrome"
+    },
+    {
+      "id": "w-0106-2",
+      "tMs": 900,
+      "dir": "down",
+      "from": "chrome",
+      "to": "bluez",
+      "bytes": "0106",
+      "decoded": "RC write: release",
+      "note": "att write 0106 across chrome->bluez"
+    },
+    {
+      "id": "w-0106-3",
+      "tMs": 900,
+      "dir": "down",
+      "from": "bluez",
+      "to": "ble",
+      "bytes": "0106",
+      "decoded": "RC write: release",
+      "note": "att write 0106 across bluez->ble"
+    },
+    {
+      "id": "w-0106-4",
+      "tMs": 900,
+      "dir": "down",
+      "from": "ble",
+      "to": "camera",
+      "bytes": "0106",
+      "decoded": "RC write: release",
+      "note": "att write 0106 across ble->camera"
+    },
+    {
+      "id": "n-02A020-1",
+      "tMs": null,
+      "dir": "up",
+      "from": "camera",
+      "to": "ble",
+      "bytes": "02A020",
+      "decoded": "status: shutter fired",
+      "note": "att notify 02A020 across camera->ble"
+    },
+    {
+      "id": "n-02A020-2",
+      "tMs": null,
+      "dir": "up",
+      "from": "ble",
+      "to": "bluez",
+      "bytes": "02A020",
+      "decoded": "status: shutter fired",
+      "note": "att notify 02A020 across ble->bluez"
+    },
+    {
+      "id": "n-02A020-3",
+      "tMs": null,
+      "dir": "up",
+      "from": "bluez",
+      "to": "chrome",
+      "bytes": "02A020",
+      "decoded": "status: shutter fired",
+      "note": "att notify 02A020 across bluez->chrome"
+    },
+    {
+      "id": "n-02A020-4",
+      "tMs": null,
+      "dir": "up",
+      "from": "chrome",
+      "to": "pwa",
+      "bytes": "02A020",
+      "decoded": "status: shutter fired",
+      "note": "att notify 02A020 across chrome->pwa"
+    }
+  ],
+  "notify": {
+    "bytes": "02A020",
+    "decoded": "status: shutter fired"
+  }
+}
