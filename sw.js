@@ -1,5 +1,5 @@
-const CACHE = 'sony-ble-remote-v7';
-const ASSETS = ['./', './index.html', './app.js', './geo.js', './sw-register.js', './tokens.css', './base.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './docs.html', './docs/sony-camera-api-openapi.yaml'];
+const CACHE = 'sony-ble-remote-v8';
+const ASSETS = ['./', './index.html', './app.js', './geo.js', './sw-register.js', './tokens.css', './base.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './docs.html', './docs/screenshots/bluetooth-rmt-ctrl-on.jpg', './docs/sony-camera-api-openapi.yaml'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

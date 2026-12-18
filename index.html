@@ -60,6 +60,10 @@ summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm);
 #install-btn:hover:not([hidden]) { background: var(--color-paper-2); color: var(--color-ink); }
 .info { border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper-3); padding: var(--space-sm) var(--space-md); }
 .info summary { font-size: var(--text-sm); font-weight: 800; color: var(--color-ink-2); padding: var(--space-2xs) 0; }
+  .setup-shot { margin-top: var(--space-xs); }
+  .setup-shot summary { font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); }
+  .setup-shot img { display: block; width: 100%; max-width: 300px; height: auto; margin-top: var(--space-xs); border: var(--rule-hair) solid var(--color-rule); }
+  .setup-shot .shot-cap { font-size: var(--text-xs); color: var(--color-muted); margin: var(--space-2xs) 0 0; max-width: 60ch; }
 .info-body { display: grid; gap: var(--space-md); padding-top: var(--space-sm); }
 .info-group { display: grid; gap: var(--space-2xs); }
 .info-group h3 { font-size: var(--text-xs); font-weight: 800; color: var(--color-muted); margin: 0; }
@@ -87,6 +91,11 @@ summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-sm);
     <h2>Connect</h2>
     <button id="connect" type="button">Connect</button>
     <p class="help">Camera on, Bluetooth Remote Control ON and paired. Page needs https or localhost for Web Bluetooth.</p>
+    <details class="setup-shot">
+      <summary>First time? Enable this in the camera</summary>
+      <img src="docs/screenshots/bluetooth-rmt-ctrl-on.jpg" width="600" height="336" loading="lazy" alt="Camera menu: Network tab, Bluetooth Rmt Ctrl set to On">
+      <p class="shot-cap">MENU → globe (Network) → Bluetooth Rmt Ctrl → On, then pair your phone. Needs firmware 2.00+.</p>
+    </details>
   </section>
   <section>
     <h2>Camera control</h2>
