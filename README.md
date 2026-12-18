@@ -88,9 +88,16 @@ Sony protocol; hop timings in the walkthrough are reconstructed from the app's
 
 ## Quick start
 
-1. Turn the camera on. In the camera menu, set Network → Send to Smartphone →
-   Smartphone Connection to ON. When it is off, the camera ACKs every write at
-   the GATT layer but never replies, so writes are silently dropped.
+1. Turn the camera on. In the camera menu, turn Bluetooth Remote Control ON,
+   and pair the phone with the camera. When remote control is off or the bond
+   is missing, the camera ACKs every write at the GATT layer but never replies,
+   so writes are silently dropped.
+
+   ![Network menu with Bluetooth Rmt Ctrl set to On](docs/screenshots/bluetooth-rmt-ctrl-on.jpg)
+
+   Photo: [Alpha Shooters](https://www.alphashooters.com/sony-rmt-p1bt-setup-guide/). On the a6400
+   (firmware 2.00+) the item is under Network → Bluetooth Rmt Ctrl; see Sony's
+   [Bluetooth Rmt Ctrl Help Guide](https://helpguide.sony.net/ilc/1810/v1/en/contents/TP0002392817.html).
 2. Open the page in Chrome or Edge over https (or `localhost`).
 3. Connect. Tap Connect, pick `ILCE-6400`, and accept the pairing prompt.
 4. Shoot. Fire the shutter, hold to focus, toggle record, and watch the status
@@ -277,7 +284,7 @@ lives in `docs/`, viewable in the browser via the API reference footer link
   Web Bluetooth entirely.
 - The page must be loaded over https or `localhost`. A secure context is a
   browser requirement for Web Bluetooth.
-- Camera menu Network → Send to Smartphone → Smartphone Connection: ON.
+- Camera menu Bluetooth Remote Control: ON, with the phone paired to the camera.
 - For geotagging, the camera's Location setting enabled (then reconnect).
 
 ## Files
